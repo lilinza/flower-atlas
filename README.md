@@ -1,8 +1,8 @@
-# 花间集 · 星布谷地花卉培育手册
+# 花间集 · 星布谷地工具箱
 
-一个参考 `blog.buyan.me` 花卉工具结构重新实现的纯静态网站。
+一个参考 `blog.buyan.me` 花卉工具结构重新实现的纯静态网站，扩展为花卉图鉴、友邻备忘、星海地图三合一的小工具箱。
 
-**当前数据**：收录 14 个花种、93 种花色（42 种初始色）、51 条杂交/自交配方。87 张花色图为布谷工具箱的透明底 WebP（256×256，覆盖 13 个花种），牵牛花 6 种暂用自动生成的 SVG 图标。数据来源：`E:\qq\星布谷地花.xlsx` 的「花杂交配方表（13/32）」工作表；图片来自 `bugu.nsun200512.cc` 的鲜花培育数据。
+**当前数据**：收录 14 个花种、93 种花色（42 种初始色）、51 条杂交/自交配方。87 张花色图为布谷工具箱的透明底 WebP（256×256，覆盖 13 个花种），牵牛花 6 种暂用自动生成的 SVG 图标。数据来源：`E:\qq\星布谷地花.xlsx` 的「花杂交配方表（13/32）」工作表；图片来自 `bugu.nsun200512.cc` 的鲜花培育数据。工具箱部分包含 10 位友邻、3 张星海地图、43 个点位、181 种物种。
 
 功能：
 
@@ -11,9 +11,11 @@
 - **花色详情**：获取途径、培育配方、完整回溯路径、配方反查、同花种花色、图鉴编号
 - **今日可培育**：根据已拥有花色自动计算亲本齐全的组合
 - **我的收集**：进度条、按花种/品质统计、JSON 导入导出
-- **推荐阵型**：两色满铺、两色留空地两种九宫格示意
+- **友邻备忘**：来源地、生日、职业、喜爱/好感/反感、介绍与条目详情
+- **星海地图**：3 张地图点位、按物种大类查看、搜索、缩放平移
+- **在线编辑**：管理员登录后直接点页面文字修改，保存到 Supabase，所有访客刷新可见
 
-没有框架、没有构建步骤、没有后端和数据库。收集进度存在浏览器 `localStorage` 里。
+没有框架、没有构建步骤。收集进度存在浏览器 `localStorage` 里；可编辑文字存在 Supabase，由管理员登录后写入。
 
 ---
 
@@ -44,27 +46,45 @@ PORT=8080 node server.mjs
 
 ---
 
-## 部署（免费方案）
+## 部署
 
-这是一个纯静态目录，部署时只需要上传整个文件夹。
+当前线上地址：<https://lilinza.github.io/flower-atlas/>
 
-### Cloudflare Pages（推荐）
+仓库：<https://github.com/lilinza/flower-atlas>
+
+### GitHub Pages（当前使用）
+
+1. 把 `flower-atlas` 里的文件推到仓库根目录的 `main` 分支
+2. Settings → Pages → Source 选择 `Deploy from a branch`，分支选 `main` / 根目录
+3. 等待 GitHub Pages 构建完成，访问 `https://<用户名>.github.io/<仓库名>/`
+
+站点使用 hash 路由（`#/flower/...`），不需要配置 404 回退。
+
+### Cloudflare Pages
+
+Cloudflare Pages 也可以部署，但 `*.pages.dev` 和 `*.workers.dev` 在中国大陆网络经常打不开，成品站点可能无法访问。除非绑定自己的域名，否则不建议作为主站。
 
 1. 登录 Cloudflare Dashboard → Workers & Pages → Create → Pages → Upload assets
 2. 把 `flower-atlas` 整个文件夹拖进去
 3. 完成。会得到一个 `*.pages.dev` 域名，可绑定自己的域名
 
-### GitHub Pages
-
-1. 新建仓库，把 `flower-atlas` 里的文件推到仓库根目录
-2. Settings → Pages → Source 选择 `Deploy from a branch`，分支选 `main` / 根目录
-3. 等待部署完成
-
 ### Netlify / Vercel
 
-直接拖拽文件夹到 Netlify Drop，或在 Vercel 里选择 “Other” 静态项目，无需构建命令，输出目录填 `.`。
+直接拖拽 `flower-atlas` 文件夹到 Netlify Drop，或在 Vercel 里选择 “Other” 静态项目，无需构建命令，输出目录填 `.`。
 
-> 站点使用 hash 路由（`#/flower/...`），不需要配置 404 回退，任何静态托管都能直接跑。
+---
+
+## Supabase 内容与管理员
+
+可编辑文字存放在 Supabase 的 `site_content` 表，管理员白名单在 `site_admins` 表。
+
+- 前端配置：`data/supabase-config.js`（`url` + publishable key，可以公开）
+- SQL 初始化：`supabase/schema.sql`
+- 管理员登录：网站右下角「管理员登录」
+- 管理员账号：`1141578303@qq.com`
+- 权限：所有人都能读 `site_content`，只有 `site_admins` 里的用户能写
+
+编辑后的内容会写入 `site_content`，所有访客刷新后看到同一份内容，不需要重新部署。新增页面、花种、图片等功能仍然需要改代码并重新部署。
 
 ---
 
