@@ -1,0 +1,231 @@
+# 花间集 · 星布谷地花卉培育手册
+
+一个参考 `blog.buyan.me` 花卉工具结构重新实现的纯静态网站。
+
+**当前数据**：收录 14 个花种、93 种花色（42 种初始色）、51 条杂交/自交配方。87 张花色图为布谷工具箱的透明底 WebP（256×256，覆盖 13 个花种），牵牛花 6 种暂用自动生成的 SVG 图标。数据来源：`E:\qq\星布谷地花.xlsx` 的「花杂交配方表（13/32）」工作表；图片来自 `bugu.nsun200512.cc` 的鲜花培育数据。
+
+功能：
+
+- **花卉图鉴**：按收集状态、分类、品质、资料完整度、花种筛选，支持全局搜索（含旧名别名）
+- **花种培育树**：按品质分层展示亲本关系，自动绘制连接线
+- **花色详情**：获取途径、培育配方、完整回溯路径、配方反查、同花种花色、图鉴编号
+- **今日可培育**：根据已拥有花色自动计算亲本齐全的组合
+- **我的收集**：进度条、按花种/品质统计、JSON 导入导出
+- **推荐阵型**：两色满铺、两色留空地两种九宫格示意
+
+没有框架、没有构建步骤、没有后端和数据库。收集进度存在浏览器 `localStorage` 里。
+
+---
+
+## 本地预览
+
+### 方式一：直接打开
+
+双击 `index.html` 即可。所有页面均为前端渲染，直接以 `file://` 打开也能用。
+
+### 方式二：本地静态服务器（推荐）
+
+需要 Node.js 18+：
+
+```bash
+cd flower-atlas
+node server.mjs
+```
+
+然后访问 <http://localhost:5173>。默认端口可以用环境变量修改：
+
+```bash
+# Windows PowerShell
+$env:PORT=8080; node server.mjs
+
+# macOS / Linux
+PORT=8080 node server.mjs
+```
+
+---
+
+## 部署（免费方案）
+
+这是一个纯静态目录，部署时只需要上传整个文件夹。
+
+### Cloudflare Pages（推荐）
+
+1. 登录 Cloudflare Dashboard → Workers & Pages → Create → Pages → Upload assets
+2. 把 `flower-atlas` 整个文件夹拖进去
+3. 完成。会得到一个 `*.pages.dev` 域名，可绑定自己的域名
+
+### GitHub Pages
+
+1. 新建仓库，把 `flower-atlas` 里的文件推到仓库根目录
+2. Settings → Pages → Source 选择 `Deploy from a branch`，分支选 `main` / 根目录
+3. 等待部署完成
+
+### Netlify / Vercel
+
+直接拖拽文件夹到 Netlify Drop，或在 Vercel 里选择 “Other” 静态项目，无需构建命令，输出目录填 `.`。
+
+> 站点使用 hash 路由（`#/flower/...`），不需要配置 404 回退，任何静态托管都能直接跑。
+
+---
+
+## 替换成你自己的数据
+
+只需要编辑 **`data/flowers.js`** 一个文件。页面会自动读取并重新生成全部内容。
+
+### 站点信息
+
+```js
+window.SITE_CONFIG = {
+  siteName: "花间集",                 // 站点名
+  subtitle: "星布谷地花卉培育手册",     // 副标题
+  tagline: "同种相邻，每日浇水，等一朵新颜色。",
+  dataVersion: "配方表 13/32 · v1.0",  // 页脚显示
+  updatedAt: "2026-12-08",            // 资料更新日期
+  storageKey: "flower-atlas-progress-v1" // 换数据后建议改版本，避免旧进度串数据
+};
+```
+
+### 花种 species
+
+```js
+{
+  id: "violet",             // 唯一 ID，用于链接与归类
+  name: "紫罗兰",
+  category: "星海花种",      // 常驻花卉 / 赛季限定 / 星海花种 …
+  color: "#8163c4",         // 花瓣颜色（自动绘制图标用）
+  accent: "#f3d9a4",        // 花心颜色
+  shape: "round",           // round 圆瓣 / lily 长瓣
+  note: "花种说明，可为空",
+  image: ""                 // 可选：自定义图片地址，例如 "images/violet.png"
+}
+```
+
+### 花色 flowers
+
+```js
+{
+  id: "lily-001",            // 唯一 ID，配方里靠它引用
+  number: 1,                  // 图鉴编号（001–093）
+  speciesId: "lily",          // 所属花种 ID
+  name: "白百合",
+  quality: "common",          // common（白色）/ blue（蓝色）/ purple（紫色）/ gold（金色）
+  color: "#f4f0e2",
+  accent: "#e7c56f",
+  initial: true,              // 是否初始花色
+  acquisition: "初始花色，可直接获得。",
+  note: "",                   // 可选备注
+  source: "星布谷地花卉杂交配方表 13/32", // 资料来源
+  image: "./assets/flowers/lily-001.webp", // 可选，自定义图片地址
+  recipes: []                 // 初始花色留空数组
+}
+```
+
+有配方的花色这样写：
+
+```js
+recipes: [
+  {
+    type: "cross",                        // cross 杂交
+    parents: ["violet-purple", "violet-pink"],
+    note: "两色相邻种植即可尝试。"         // 可选
+  }
+]
+```
+
+自交：
+
+```js
+recipes: [
+  {
+    type: "self",                         // self 自交
+    parents: ["lily-green"],
+    note: ""
+  }
+]
+```
+
+- 一个花色可以有多个配方，详情页会全部展示；培育树里用第一条配方连线。
+- 还没有可靠配方：`initial: false` + `recipes: []`，页面自动显示「配方待补充 / 亲本未知」。
+- 配方里的亲本 ID 写错时，该亲本会被忽略；不会导致页面报错。
+
+### 修改品质 / 分类
+
+```js
+qualities: [
+  { id: "common", label: "白色", order: 0 },
+  { id: "blue",   label: "蓝色", order: 1 },
+  { id: "purple", label: "紫色", order: 2 },
+  { id: "gold",   label: "金色", order: 3 }
+],
+categories: ["常驻花卉", "赛季限定", "星海花种"]
+```
+
+品质的 `id` 同时用于 CSS 配色。新增品质时，在 `assets/app.css` 里补一组 `.q-你的id` 颜色即可（可选，不补也会正常显示）。
+
+### 用表格数据生成
+
+如果你手头是 Excel / CSV，可以按字段整理成 JSON 后替换 `flowers` 数组。字段对应关系：
+
+| 表格列 | 字段 | 说明 |
+| --- | --- | --- |
+| 编号 | `number` | 图鉴编号，001–093 |
+| 花色 ID | `id` | 唯一，例如 `lily-001` |
+| 花种 ID | `speciesId` | 对应 species 的 id |
+| 花色名 | `name` | 中文名 |
+| 品质 | `quality` | common（白色）/ blue / purple / gold |
+| 初始色 | `initial` | 是 / 否 |
+| 亲本1、亲本2 | `recipes[0].parents` | 填花色 ID |
+| 杂交/自交 | `recipes[0].type` | cross / self |
+| 获取途径 | `acquisition` | 文本 |
+| 备注 | `note` | 文本（可用于记录名称差异） |
+| 来源 | `source` | 文本 |
+| 图片 | `image` | 相对路径，例如 `./assets/flowers/lily-001.webp`；不填则自动绘制 SVG |
+
+如果需要，我也可以再写一个 CSV → `flowers.js` 的转换脚本。
+
+---
+
+## 收集进度
+
+- 自动保存在浏览器 `localStorage`，键名见 `SITE_CONFIG.storageKey`。
+- 换浏览器 / 换设备不会同步。
+- 「我的收集」页面可以导出 JSON 备份，在另一台设备导入。
+- 清空进度只影响本机浏览器。
+
+> 如果你以后想要账号登录和多设备同步，再接入 Supabase / Cloudflare D1 等免费额度即可；当前静态版本刻意保持零成本。
+
+---
+
+## 目录结构
+
+```
+flower-atlas/
+├─ index.html          页面外壳、页头页脚
+├─ assets/
+│  ├─ app.css          全部样式（响应式）
+│  └─ app.js           路由、渲染、交互、localStorage
+├─ data/
+│  └─ flowers.js       ★ 你唯一需要改的数据文件
+├─ server.mjs          零依赖本地预览服务器
+└─ README.md
+```
+
+## 设计说明
+
+- 图标默认由 `assets/app.js` 里的 `flowerSVG()` 根据颜色和形状自动生成，不依赖外部图片素材。
+- 花色图存放在 `assets/flowers/`，统一为 256×256 透明底 WebP，文件名格式 `花种ID-编号.webp`；加载失败或未配图时自动回退到 SVG。
+- 「可以配出」由程序扫描所有配方的 `parents` 自动生成，补一条配方就会同时出现在亲本页和子代页，不需要额外维护反向数据。
+- 想用官方/自己的图片：给 `species.image` 或 `flower.image` 填地址即可，图片会覆盖自动绘制的 SVG；加载失败时自动回退到 SVG。
+- 页面适配桌面和手机；培育树在窄屏上可以横向滚动。
+- 所有资料和图片请确保你有权使用；游戏素材版权归原权利人所有。
+
+---
+
+## 后续可以加的功能
+
+- CSV 批量导入 / 可视化数据编辑器
+- 账号登录与云端同步（Supabase 免费额度足够小站使用）
+- 花期日历 / 每日提醒
+- 多语言
+
+需要哪个方向继续扩展，直接说即可。

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f0e5">
+  <meta name="description" content="星布谷地工具箱：花卉图鉴、培育树、今日可培育、个人收集、友邻备忘与星海地图。">
+  <title>花卉图鉴 · 花间集</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f5f0e5'/%3E%3Cg transform='translate(16 14)'%3E%3Cg fill='%238163c4'%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='3.2' fill='%23f3d9a4'/%3E%3C/g%3E%3Cpath d='M16 21v7' stroke='%235e7f57' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/toolbox.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/" aria-label="回到花卉图鉴">
+        <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">
+          <strong id="brand-name">花间集</strong>
+          <small id="brand-sub">星布谷地花卉培育手册</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#/" data-nav="catalog">花卉图鉴</a>
+        <a href="#/breedable" data-nav="breedable">今日可培育</a>
+        <a href="#/collection" data-nav="collection">我的收集</a>
+        <a href="#/neighbors" data-nav="neighbors">友邻备忘</a>
+        <a href="#/map" data-nav="map">星海地图</a>
+      </nav>
+
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+        <label class="sr-only" for="global-search">搜索花色或花种</label>
+        <input id="global-search" type="search" placeholder="搜索花色 / 花种…" autocomplete="off" spellcheck="false">
+        <button class="search-clear" id="search-clear" type="button" aria-label="清除搜索" hidden>×</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <noscript>
+      <div class="noscript">这个花卉手册需要启用 JavaScript 才能显示内容。</div>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong id="footer-brand">花间集</strong>
+        <span id="footer-tagline">同种相邻，每日浇水，等一朵新颜色。</span>
+      </div>
+      <div class="footer-meta">
+        <span id="footer-version">演示数据</span>
+        <span id="footer-updated">资料更新 2026-12-07</span>
+        <span>收集进度保存在本浏览器</span>
+        <span>© <span id="footer-year">2026</span></span>
+      </div>
+      <div class="footer-contact">
+        <a class="contact-link" href="https://space.bilibili.com/362370389" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3.2h-1.2c-3.8 0-7 2.6-8 6.2-.4 1.3-.5 2.8-.5 4.2v4.2s.1 1 .8 1.3c.8.3 2-.3 2.6-.8.4-.3.7-1 .7-1.3V14c0-.4-.3-.7-.7-.7h-.8c-.3 0-.5-.2-.5-.5v-1c0-.3.2-.5.5-.5h.4c2.5 0 4.5-2 4.5-4.5V4.4c0-.7-.5-1.2-1.2-1.2zM17 7c0 2.2-1.8 4-4 4h-.2c-.3 0-.5-.2-.5-.5v-1c0-.3.2-.5.5-.5h.2c1.4 0 2.5-1.1 2.5-2.5V4.6c0-.3.2-.5.5-.5h.5c.3 0 .5.2.5.5V7z" fill="#fb7299"/></svg>
+          B站
+        </a>
+        <span class="contact-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z" fill="#12b7f5"/></svg>
+          QQ 1141578303
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/flowers.js"></script>
+  <script src="data/toolbox.js"></script>
+  <script src="data/supabase-config.js"></script>
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/toolbox.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
