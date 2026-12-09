@@ -355,6 +355,7 @@
     if (parts[0] === "neighbors") return { name: "neighbors", key: "neighbors" };
     if (parts[0] === "map" || parts[0] === "starsea") return { name: "map", key: "map" };
     if (parts[0] === "recipes") return { name: "recipes", id: parts[1], key: "recipes/" + (parts[1] || "") };
+    if (parts[0] === "feedback") return { name: "feedback", key: "feedback" };
     if (parts[0] === "tools") return { name: "tools", key: "tools" };
     return { name: "notfound", key: "notfound" };
   }
@@ -370,6 +371,9 @@
     if (name === "recipes" && typeof window.Toolbox.viewRecipes === "function") {
       return window.Toolbox.viewRecipes(current && current.id);
     }
+    if (name === "feedback" && typeof window.Toolbox.viewFeedback === "function") {
+      return window.Toolbox.viewFeedback();
+    }
     if (name === "tools" && typeof window.Toolbox.viewTools === "function") {
       return window.Toolbox.viewTools();
     }
@@ -382,6 +386,7 @@
       route.name === "neighbors" ? "neighbors" :
       route.name === "map" ? "map" :
       route.name === "recipes" ? "recipes" :
+      route.name === "feedback" ? "feedback" :
       route.name === "notfound" ? "" : "flowers";
 
     $$("[data-nav]").forEach(function (link) {
@@ -418,7 +423,7 @@
     const app = $("#app");
     if (!app) return;
 
-    const toolRoute = route.name === "neighbors" || route.name === "map" || route.name === "tools" || route.name === "recipes";
+    const toolRoute = route.name === "neighbors" || route.name === "map" || route.name === "tools" || route.name === "recipes" || route.name === "feedback";
     document.body.classList.toggle("is-tool-route", toolRoute);
 
     let view;

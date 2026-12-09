@@ -23,6 +23,9 @@
   const RECIPE_KEY = "recipes.overrides";
 
   const CONTENT_KEY = "flower-atlas-content-v1";
+  const FEEDBACK_URL = "https://mantledb.sh/v2/bugu-toolbox-feedback-7d2f9c/board";
+  const FEEDBACK_VOTES_KEY = "flower-atlas-feedback-votes";
+  const FEEDBACK_SENT_KEY = "flower-atlas-feedback-last-sent";
   const SB_CFG = window.SUPABASE_CONFIG || null;
   const SB_TABLE = (SB_CFG && SB_CFG.table) || "site_content";
   const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -52,7 +55,11 @@
     recipeKitchen: "all",
     recipeGrade: "all",
     recipeEffect: "all",
-    recipeComplete: false
+    recipeComplete: false,
+    feedbackStatus: "all",
+    feedbackItems: [],
+    feedbackLoaded: false,
+    feedbackError: ""
   };
 
   let localOverrides = loadLocal();
@@ -354,6 +361,11 @@
           "</a>"
         ).join("") +
         "</div>" +
+        '<a class="tools-feedback" href="#/feedback">' +
+        '<span class="tools-feedback__mark">✦</span>' +
+        '<span class="tools-feedback__text"><strong>反馈板</strong><small>不用登录，匿名留言；可以点赞、标记「急」，也能看到处理状态和管理员回复。</small></span>' +
+        '<span class="tools-feedback__go">去留言 →</span>' +
+        "</a>" +
         "</div>"
     };
   }
@@ -618,6 +630,23 @@
     };
   }
 
+  function recipeQualityInfo(key) {
+    return (RECIPE_OPTS.ingredientQualities || []).find((q) => q.key === key) || {
+      key: "normal",
+      label: "普通",
+      short: "普通"
+    };
+  }
+
+  function recipeTopQuality(r) {
+    let top = "normal";
+    for (const item of r.ingredients || []) {
+      if (item.quality === "gold") return "gold";
+      if (item.quality === "purple") top = "purple";
+    }
+    return top;
+  }
+
   function recipeOverrides() {
     const raw = content(RECIPE_KEY, "");
     if (!raw) return {};
@@ -708,10 +737,17 @@
     const effectTierValue = effectInfo && r.effect.tier
       ? (effectInfo.tierValues || []).find((v) => v.tier === r.effect.tier)
       : null;
+    const hasQuality = (r.ingredients || []).some((item) => item.quality && item.quality !== "normal");
     const dishes = (r.ingredients || []).length
-      ? '<div class="rp-ingredients">' + r.ingredients.map((item) =>
-        '<span class="rp-ingredient"><b>' + esc(item.name) + "</b><em>×" + esc(item.qty || 1) + "</em></span>"
-      ).join("") + "</div>"
+      ? '<div class="rp-ingredients">' + r.ingredients.map((item) => {
+        const quality = item.quality || "normal";
+        const qInfo = recipeQualityInfo(quality);
+        return '<span class="rp-ingredient rp-ingredient--' + esc(quality) + '">' +
+          "<b>" + esc(item.name) + "</b><em>×" + esc(item.qty || 1) + "</em>" +
+          (quality !== "normal" ? '<i class="rp-ingredient__quality">' + esc(qInfo.label) + "</i>" : "") +
+          "</span>";
+      }).join("") + "</div>" +
+      (hasQuality ? '<p class="rp-quality-note"><span class="rp-quality-note__dot"></span>紫色 / 金色品质食材需要种植对应作物，并收获对应品质。</p>' : "")
       : '<p class="rp-missing">食材还没有补充，管理员可以在编辑模式里勾选。</p>';
     const tags = (r.foodTags || []).length
       ? '<div class="chips">' + r.foodTags.map((tag) => '<span class="chip neutral">' + esc(tag) + "</span>").join("") + "</div>"
@@ -767,6 +803,7 @@
     const cat = recipeCatInfo(r.category);
     const meta = [r.category, r.grade || "类型待补", r.kitchen || "厨具待补"].join(" · ");
     const effect = r.effect ? r.effect.name + (r.effect.tier ? " · " + r.effect.tier : "") : "";
+    const topQuality = recipeTopQuality(r);
     return (
       '<button class="rp-item' + (r.id === state.recipeId ? " is-on" : "") + '" type="button" role="option" aria-selected="' + (r.id === state.recipeId) + '"' +
       ' data-rp-item="' + r.id + '" data-cat="' + esc(r.category) + '" data-kitchen="' + esc(r.kitchen || "") + '"' +
@@ -775,6 +812,7 @@
       recipeDishHTML(r) +
       '<span class="rp-item__main"><strong>' + esc(r.name || "???") + "</strong><span>" + esc(meta) + "</span></span>" +
       '<span class="rp-item__side">' +
+      (topQuality !== "normal" ? '<span class="rp-need rp-need--' + esc(topQuality) + '" title="需要' + esc(recipeQualityInfo(topQuality).label) + '食材">' + (topQuality === "gold" ? "◆ 金" : "◆ 紫") + "</span>" : "") +
       (r.quality ? '<em class="rp-quality rp-quality--' + esc(String(r.quality).toLowerCase()) + '">' + esc(r.quality) + "</em>" : "") +
       (effect ? '<span class="rp-item__effect">' + esc(effect) + "</span>" : "") +
       "</span></button>"
@@ -876,7 +914,7 @@
   }
 
   function recipeEditorHTML(r) {
-    const selectedIngredients = new Map((r.ingredients || []).map((i) => [i.name, i.qty || 1]));
+    const selectedIngredients = new Map((r.ingredients || []).map((i) => [i.name, { qty: i.qty || 1, quality: i.quality || "normal" }]));
     const selectedTags = new Set(r.foodTags || []);
     const ingredientGroups = (RECIPE_OPTS.ingredientGroups || []).map((group) =>
       '<div class="rp-choice-group"><span class="rp-choice-group__label">' + esc(group.label) + "</span><div class=\"rp-choice-grid\">" +
@@ -896,7 +934,12 @@
       ).join("")
       : '<span class="rp-missing">先选择一个效果，再选阶级。</span>';
     const qty = Array.from(selectedIngredients.entries()).map(([name, value]) =>
-      '<label class="rp-qty"><span>' + esc(name) + '</span><input type="number" min="1" max="9" value="' + esc(value) + '" data-rp-qty="' + esc(name) + '"></label>'
+      '<span class="rp-qty"><span>' + esc(name) + "</span>" +
+      '<select data-rp-quality="' + esc(name) + '">' +
+      (RECIPE_OPTS.ingredientQualities || []).map((q) =>
+        '<option value="' + esc(q.key) + '"' + (q.key === value.quality ? " selected" : "") + ">" + esc(q.label) + "</option>"
+      ).join("") +
+      '</select><input type="number" min="1" max="9" value="' + esc(value.qty) + '" data-rp-qty="' + esc(name) + '" aria-label="' + esc(name) + '数量"></span>'
     ).join("");
     return (
       '<form class="rp-editor" data-rp-editor data-id="' + r.id + '">' +
@@ -913,7 +956,7 @@
       '<label>风味<select name="cuisine">' + recipeSelectOptions(RECIPE_OPTS.cuisines || [], r.cuisine, "待补充") + "</select></label>" +
       '<label>力气<input name="strength" type="number" min="0" max="999" value="' + esc(r.strength == null ? "" : r.strength) + '" placeholder="如 40"></label>' +
       "</div>" +
-      '<fieldset class="rp-fieldset"><legend>食材（可多选）</legend>' + ingredientGroups +
+      '<fieldset class="rp-fieldset"><legend>食材（可多选，可设置品质）</legend>' + ingredientGroups +
       '<div class="rp-qty-box" data-rp-qty-box>' + (qty || '<span class="rp-missing">还没有选择食材。</span>') + "</div></fieldset>" +
       '<fieldset class="rp-fieldset"><legend>特殊效果</legend><div class="rp-choice-grid">' + effectChoices +
       '<button type="button" class="rp-choice' + (r.effect ? "" : " is-on") + '" data-rp-choice="effect" data-value="">无效果</button></div>' +
@@ -942,11 +985,20 @@
     const box = $("[data-rp-qty-box]", form);
     if (!box) return;
     const selected = $$('[data-rp-choice="ingredient"].is-on', form).map((b) => b.getAttribute("data-value"));
-    const old = new Map($$("[data-rp-qty]", box).map((input) => [input.getAttribute("data-rp-qty"), input.value]));
+    const old = new Map($$("[data-rp-qty]", box).map((input) => [
+      input.getAttribute("data-rp-qty"),
+      { qty: input.value, quality: $('[data-rp-quality="' + CSS.escape(input.getAttribute("data-rp-qty")) + '"]', box)?.value || "normal" }
+    ]));
     box.innerHTML = selected.length
-      ? selected.map((name) =>
-        '<label class="rp-qty"><span>' + esc(name) + '</span><input type="number" min="1" max="9" value="' + esc(old.get(name) || 1) + '" data-rp-qty="' + esc(name) + '"></label>'
-      ).join("")
+      ? selected.map((name) => {
+        const prev = old.get(name) || { qty: 1, quality: "normal" };
+        return '<span class="rp-qty"><span>' + esc(name) + "</span>" +
+          '<select data-rp-quality="' + esc(name) + '">' +
+          (RECIPE_OPTS.ingredientQualities || []).map((q) =>
+            '<option value="' + esc(q.key) + '"' + (q.key === prev.quality ? " selected" : "") + ">" + esc(q.label) + "</option>"
+          ).join("") +
+          '</select><input type="number" min="1" max="9" value="' + esc(prev.qty) + '" data-rp-qty="' + esc(name) + '"></span>';
+      }).join("")
       : '<span class="rp-missing">还没有选择食材。</span>';
   }
 
@@ -980,7 +1032,12 @@
     const ingredients = $$('[data-rp-choice="ingredient"].is-on', form).map((button) => {
       const name = button.getAttribute("data-value");
       const input = $('[data-rp-qty="' + CSS.escape(name) + '"]', form);
-      return { name, qty: Math.max(1, Math.min(9, Number(input && input.value) || 1)) };
+      const qualitySelect = $('[data-rp-quality="' + CSS.escape(name) + '"]', form);
+      return {
+        name,
+        qty: Math.max(1, Math.min(9, Number(input && input.value) || 1)),
+        quality: qualitySelect ? qualitySelect.value : "normal"
+      };
     });
     const effectName = $$('[data-rp-choice="effect"].is-on', form)[0]?.getAttribute("data-value") || "";
     const effectTier = $$('[data-rp-choice="tier"].is-on', form)[0]?.getAttribute("data-value") || "";
@@ -1068,6 +1125,340 @@
     if (detail) detail.innerHTML = recipeDetailHTML(r);
     if (r && allowModal !== false && isNarrowRecipe()) {
       showModal(recipeDetailHTML(r));
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 反馈板                                                               */
+  /* ------------------------------------------------------------------ */
+
+  const FB_STATUS = [
+    { key: "open", label: "未解决", cls: "is-open", order: 0 },
+    { key: "doing", label: "在解决", cls: "is-doing", order: 1 },
+    { key: "done", label: "已解决", cls: "is-done", order: 2 }
+  ];
+
+  function fbStatusInfo(key) {
+    return FB_STATUS.find((s) => s.key === key) || FB_STATUS[0];
+  }
+
+  function feedbackTime(value) {
+    const ms = typeof value === "number" ? value : Date.parse(value);
+    if (!ms || !Number.isFinite(ms)) return "";
+    const diff = Math.max(0, Date.now() - ms);
+    if (diff < 60000) return "刚刚";
+    if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
+    if (diff < 86400000) return Math.floor(diff / 3600000) + " 小时前";
+    const d = new Date(ms);
+    return (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  }
+
+  function feedbackVotes() {
+    try {
+      const raw = localStorage.getItem(FEEDBACK_VOTES_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return {
+        likes: Array.isArray(obj.likes) ? obj.likes : [],
+        urgent: Array.isArray(obj.urgent) ? obj.urgent : []
+      };
+    } catch (err) {
+      return { likes: [], urgent: [] };
+    }
+  }
+
+  function feedbackHasVoted(kind, id) {
+    return feedbackVotes()[kind].includes(String(id));
+  }
+
+  function feedbackMarkVoted(kind, id) {
+    const votes = feedbackVotes();
+    if (!votes[kind].includes(String(id))) votes[kind].push(String(id));
+    try { localStorage.setItem(FEEDBACK_VOTES_KEY, JSON.stringify(votes)); } catch (err) {}
+  }
+
+  async function feedbackFetchBoard() {
+    const res = await fetch(FEEDBACK_URL, {
+      cache: "no-store",
+      headers: { Accept: "application/json" }
+    });
+    if (res.status === 404) return { version: 1, items: [] };
+    if (!res.ok) throw new Error("读取反馈失败（" + res.status + "）");
+    const data = await res.json();
+    const items = Array.isArray(data && data.items) ? data.items.filter((item) => item && item.id && item.text) : [];
+    return { version: 1, items };
+  }
+
+  async function feedbackSaveBoard(board) {
+    let items = (board.items || []).slice(-80);
+    let payload = { version: 1, items };
+    while (items.length > 1 && JSON.stringify(payload).length > 58000) {
+      items = items.slice(1);
+      payload = { version: 1, items };
+    }
+    const res = await fetch(FEEDBACK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("保存反馈失败（" + res.status + "）");
+    return items;
+  }
+
+  async function feedbackMutate(mutator) {
+    const board = await feedbackFetchBoard();
+    const next = mutator({ version: 1, items: board.items.map((item) => Object.assign({}, item, {
+      replies: Array.isArray(item.replies) ? item.replies.slice() : []
+    })) });
+    const saved = await feedbackSaveBoard(next);
+    state.feedbackItems = saved;
+    state.feedbackLoaded = true;
+    state.feedbackError = "";
+    return next;
+  }
+
+  function feedbackSortedItems() {
+    return state.feedbackItems
+      .filter((item) => state.feedbackStatus === "all" || item.status === state.feedbackStatus)
+      .slice()
+      .sort((a, b) => {
+        const sa = fbStatusInfo(a.status).order;
+        const sb = fbStatusInfo(b.status).order;
+        if (sa !== sb) return sa - sb;
+        if ((b.urgent || 0) !== (a.urgent || 0)) return (b.urgent || 0) - (a.urgent || 0);
+        if ((b.likes || 0) !== (a.likes || 0)) return (b.likes || 0) - (a.likes || 0);
+        return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+      });
+  }
+
+  function feedbackItemHTML(item) {
+    const status = fbStatusInfo(item.status);
+    const votes = feedbackVotes();
+    const liked = votes.likes.includes(String(item.id));
+    const urged = votes.urgent.includes(String(item.id));
+    const replies = Array.isArray(item.replies) && item.replies.length
+      ? '<div class="fb-replies">' + item.replies.map((reply) =>
+        '<div class="fb-reply"><span>管理员回复</span><p>' + esc(reply.text) + "</p></div>"
+      ).join("") + "</div>"
+      : "";
+    const admin = currentUser
+      ? '<div class="fb-admin">' +
+        '<span class="fb-admin__label">状态</span>' +
+        FB_STATUS.map((s) =>
+          '<button type="button" class="fb-status-btn ' + s.cls + (item.status === s.key ? " is-on" : "") +
+          '" data-fb-status="' + s.key + '" data-fb-id="' + esc(item.id) + '">' + s.label + "</button>"
+        ).join("") +
+        '<button type="button" class="fb-reply-toggle" data-fb-reply-toggle="' + esc(item.id) + '">回复</button>' +
+        "</div>" +
+        '<form class="fb-reply-form" data-fb-reply-form data-fb-id="' + esc(item.id) + '" hidden>' +
+        '<textarea name="reply" rows="2" maxlength="500" placeholder="写一条公开回复…" required></textarea>' +
+        '<button class="btn tiny primary" type="submit">发布回复</button></form>'
+      : "";
+    return (
+      '<article class="fb-item ' + status.cls + '" data-fb-item="' + esc(item.id) + '">' +
+      '<div class="fb-item__head"><div class="fb-item__who"><strong>' + esc(item.name || "匿名") + "</strong>" +
+      '<span class="fb-item__time">' + esc(feedbackTime(item.createdAt)) + "</span></div>" +
+      '<span class="fb-status ' + status.cls + '">' + status.label + "</span></div>" +
+      '<p class="fb-item__text">' + esc(item.text) + "</p>" +
+      '<div class="fb-actions">' +
+      '<button type="button" class="fb-vote' + (liked ? " is-voted" : "") + '" data-fb-like="' + esc(item.id) + '"' + (liked ? " disabled" : "") + ">👍 赞 <b>" + esc(item.likes || 0) + "</b></button>" +
+      '<button type="button" class="fb-vote fb-vote--urgent' + (urged ? " is-voted" : "") + '" data-fb-urgent="' + esc(item.id) + '"' + (urged ? " disabled" : "") + ">🔥 急 <b>" + esc(item.urgent || 0) + "</b></button>" +
+      "</div>" + replies + admin + "</article>"
+    );
+  }
+
+  function renderFeedbackFilters() {
+    $$("[data-fb-filter]").forEach((button) => {
+      const on = button.getAttribute("data-fb-filter") === state.feedbackStatus;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function renderFeedbackList() {
+    const list = $("#fb-list");
+    if (!list) return;
+    if (state.feedbackError) {
+      list.innerHTML = '<div class="fb-empty"><strong>反馈板暂时没连上</strong><span>' + esc(state.feedbackError) + '</span><button type="button" class="btn small ghost" data-fb-reload>重新加载</button></div>';
+      return;
+    }
+    if (!state.feedbackLoaded) {
+      list.innerHTML = '<div class="fb-empty"><strong>正在读取反馈…</strong><span>很快就好。</span></div>';
+      return;
+    }
+    const items = feedbackSortedItems();
+    list.innerHTML = items.length
+      ? items.map(feedbackItemHTML).join("")
+      : '<div class="fb-empty"><strong>这里还没有符合条件的反馈</strong><span>发一条，或者换个状态看看。</span></div>';
+    const count = $("#fb-count");
+    if (count) count.textContent = items.length + " 条";
+    const total = $("#fb-total");
+    if (total) total.textContent = state.feedbackItems.length;
+    $$("[data-fb-stat]").forEach((el) => {
+      el.textContent = state.feedbackItems.filter((item) => item.status === el.getAttribute("data-fb-stat")).length;
+    });
+    renderFeedbackFilters();
+  }
+
+  async function loadFeedbackBoard(force) {
+    if (state.feedbackLoaded && !force) {
+      renderFeedbackList();
+      return;
+    }
+    state.feedbackError = "";
+    state.feedbackLoaded = false;
+    renderFeedbackList();
+    try {
+      const board = await feedbackFetchBoard();
+      state.feedbackItems = board.items;
+      state.feedbackLoaded = true;
+    } catch (err) {
+      state.feedbackError = err.message || "网络错误";
+      state.feedbackLoaded = false;
+    }
+    renderFeedbackList();
+  }
+
+  function viewFeedback() {
+    const total = state.feedbackLoaded ? state.feedbackItems.length : 0;
+    return {
+      title: "反馈板 · " + (window.SITE_CONFIG?.siteName || "掌上星布谷地"),
+      html:
+        '<div class="page fb-page">' +
+        '<section class="fb-hero">' +
+        '<div><p class="eyebrow">COMMUNITY FEEDBACK</p>' +
+        "<h1>把问题留在这里，<br>一起把工具箱做得更好。</h1>" +
+        '<p class="fb-hero__lead">不用登录，匿名或用昵称发送。点赞和「急」会让更多人看到，管理员会标记处理状态并公开回复。</p></div>' +
+        '<div class="fb-stats">' +
+        '<div><strong id="fb-total">' + total + "</strong><span>条反馈</span></div>" +
+        '<div><strong data-fb-stat="open">0</strong><span>未解决</span></div>' +
+        '<div><strong data-fb-stat="doing">0</strong><span>在解决</span></div>' +
+        '<div><strong data-fb-stat="done">0</strong><span>已解决</span></div>' +
+        "</div></section>" +
+        '<div class="fb-layout">' +
+        '<form class="fb-form card" data-fb-form>' +
+        '<div class="fb-form__head"><p class="eyebrow">SEND FEEDBACK</p><h2>发一条反馈</h2></div>' +
+        '<label class="fb-anon"><input type="checkbox" name="anonymous" checked><span>匿名发送</span></label>' +
+        '<label class="fb-name">昵称<input type="text" name="name" maxlength="24" placeholder="不登录也能留个名字" disabled></label>' +
+        '<label class="fb-text">内容<textarea name="text" rows="5" maxlength="1000" placeholder="遇到了什么问题？想补充哪道菜的资料？或者有什么建议…" required></textarea></label>' +
+        '<div class="fb-form__foot"><span>请勿填写密码等敏感信息</span><button class="btn primary" type="submit">发送反馈</button></div>' +
+        "</form>" +
+        '<section class="fb-board card">' +
+        '<div class="fb-board__head"><div><p class="eyebrow">BOARD</p><h2>大家的声音</h2></div>' +
+        '<div class="fb-filters" role="group" aria-label="按状态筛选反馈">' +
+        '<button type="button" class="fb-filter' + (state.feedbackStatus === "all" ? " is-on" : "") + '" data-fb-filter="all">全部</button>' +
+        FB_STATUS.map((s) => '<button type="button" class="fb-filter' + (state.feedbackStatus === s.key ? " is-on" : "") + '" data-fb-filter="' + s.key + '">' + s.label + "</button>").join("") +
+        "</div></div>" +
+        '<div class="fb-board__bar"><span id="fb-count">0 条</span><span>「急」多的反馈会排在前面</span></div>' +
+        '<div class="fb-list" id="fb-list"><div class="fb-empty"><strong>正在读取反馈…</strong><span>很快就好。</span></div></div>' +
+        "</section></div></div>"
+    };
+  }
+
+  async function submitFeedback(form) {
+    const anonymous = form.querySelector('input[name="anonymous"]');
+    const nameInput = form.querySelector('input[name="name"]');
+    const textInput = form.querySelector('textarea[name="text"]');
+    const text = String(textInput && textInput.value || "").trim();
+    if (!text) {
+      notify("先写一点反馈内容吧", true);
+      return;
+    }
+    const last = Number(localStorage.getItem(FEEDBACK_SENT_KEY) || 0);
+    if (Date.now() - last < 20000) {
+      notify("刚发过一条，稍等一会儿再发吧", true);
+      return;
+    }
+    const name = anonymous && anonymous.checked ? "匿名" : String(nameInput && nameInput.value || "").trim().slice(0, 24) || "匿名";
+    const item = {
+      id: "fb_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
+      name,
+      text: text.slice(0, 1000),
+      createdAt: Date.now(),
+      likes: 0,
+      urgent: 1,
+      status: "open",
+      replies: []
+    };
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    try {
+      await feedbackMutate((board) => {
+        board.items.push(item);
+        return board;
+      });
+      try { localStorage.setItem(FEEDBACK_SENT_KEY, String(Date.now())); } catch (err) {}
+      form.reset();
+      if (anonymous) anonymous.checked = true;
+      if (nameInput) nameInput.disabled = true;
+      renderFeedbackList();
+      notify("反馈已发送，谢谢！");
+    } catch (err) {
+      notify("发送失败：" + (err.message || "网络错误"), true);
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  }
+
+  async function voteFeedback(kind, id) {
+    if (feedbackHasVoted(kind, id)) {
+      notify(kind === "urgent" ? "你已经标记过这条很急了" : "你已经点过赞了");
+      return;
+    }
+    try {
+      await feedbackMutate((board) => {
+        const item = board.items.find((x) => x.id === id);
+        if (item) item[kind] = (Number(item[kind]) || 0) + 1;
+        return board;
+      });
+      feedbackMarkVoted(kind, id);
+      renderFeedbackList();
+    } catch (err) {
+      notify("操作失败：" + (err.message || "网络错误"), true);
+    }
+  }
+
+  async function setFeedbackStatus(id, status) {
+    if (!currentUser) {
+      notify("请先登录管理员账号", true);
+      return;
+    }
+    try {
+      await feedbackMutate((board) => {
+        const item = board.items.find((x) => x.id === id);
+        if (item) item.status = status;
+        return board;
+      });
+      renderFeedbackList();
+      notify("状态已更新");
+    } catch (err) {
+      notify("更新失败：" + (err.message || "网络错误"), true);
+    }
+  }
+
+  async function replyFeedback(form) {
+    if (!currentUser) {
+      notify("请先登录管理员账号", true);
+      return;
+    }
+    const id = form.getAttribute("data-fb-id");
+    const text = String(form.querySelector("textarea")?.value || "").trim();
+    if (!text) {
+      notify("回复内容不能为空", true);
+      return;
+    }
+    try {
+      await feedbackMutate((board) => {
+        const item = board.items.find((x) => x.id === id);
+        if (item) {
+          item.replies = Array.isArray(item.replies) ? item.replies : [];
+          item.replies.push({ text: text.slice(0, 500), createdAt: Date.now() });
+        }
+        return board;
+      });
+      renderFeedbackList();
+      notify("回复已发布");
+    } catch (err) {
+      notify("回复失败：" + (err.message || "网络错误"), true);
     }
   }
 
@@ -1191,7 +1582,7 @@
       const route = window.FlowerApp && typeof window.FlowerApp.getRoute === "function"
         ? window.FlowerApp.getRoute()
         : null;
-      if (!route || !["neighbors", "map", "tools", "recipes"].includes(route.name)) return;
+      if (!route || !["neighbors", "map", "tools", "recipes", "feedback"].includes(route.name)) return;
       dock = ensureDock();
     }
 
@@ -1438,6 +1829,40 @@
         resetRecipeOne(Number(resetOne.getAttribute("data-rp-reset-one")));
         return;
       }
+      const fbFilter = t.closest("[data-fb-filter]");
+      if (fbFilter) {
+        state.feedbackStatus = fbFilter.getAttribute("data-fb-filter");
+        renderFeedbackList();
+        return;
+      }
+      const fbLike = t.closest("[data-fb-like]");
+      if (fbLike) {
+        voteFeedback("likes", fbLike.getAttribute("data-fb-like"));
+        return;
+      }
+      const fbUrgent = t.closest("[data-fb-urgent]");
+      if (fbUrgent) {
+        voteFeedback("urgent", fbUrgent.getAttribute("data-fb-urgent"));
+        return;
+      }
+      const fbStatus = t.closest("[data-fb-status]");
+      if (fbStatus) {
+        setFeedbackStatus(fbStatus.getAttribute("data-fb-id"), fbStatus.getAttribute("data-fb-status"));
+        return;
+      }
+      const fbReplyToggle = t.closest("[data-fb-reply-toggle]");
+      if (fbReplyToggle) {
+        const form = $('[data-fb-reply-form][data-fb-id="' + CSS.escape(fbReplyToggle.getAttribute("data-fb-reply-toggle")) + '"]');
+        if (form) {
+          form.hidden = !form.hidden;
+          if (!form.hidden) form.querySelector("textarea")?.focus();
+        }
+        return;
+      }
+      if (t.closest("[data-fb-reload]")) {
+        loadFeedbackBoard(true);
+        return;
+      }
       const mapBtn = t.closest("[data-ss-map]");
       if (mapBtn) {
         state.mapCode = mapBtn.getAttribute("data-ss-map");
@@ -1517,6 +1942,18 @@
         saveRecipe(recipeForm);
         return;
       }
+      const feedbackForm = event.target.closest("[data-fb-form]");
+      if (feedbackForm) {
+        event.preventDefault();
+        submitFeedback(feedbackForm);
+        return;
+      }
+      const replyForm = event.target.closest("[data-fb-reply-form]");
+      if (replyForm) {
+        event.preventDefault();
+        replyFeedback(replyForm);
+        return;
+      }
       const form = event.target.closest("[data-login-form]");
       if (!form) return;
       event.preventDefault();
@@ -1594,6 +2031,15 @@
     });
 
     document.addEventListener("change", (event) => {
+      if (event.target && event.target.name === "anonymous" && event.target.closest("[data-fb-form]")) {
+        const form = event.target.closest("[data-fb-form]");
+        const nameInput = form.querySelector('input[name="name"]');
+        if (nameInput) {
+          nameInput.disabled = event.target.checked;
+          if (!event.target.checked) nameInput.focus();
+        }
+        return;
+      }
       const filter = event.target.closest("[data-rp-filter]");
       if (filter) {
         const kind = filter.getAttribute("data-rp-filter");
@@ -1621,7 +2067,8 @@
   /* ------------------------------------------------------------------ */
 
   function afterRender(route) {
-    const isTool = Boolean(route) && (route.name === "neighbors" || route.name === "map" || route.name === "tools" || route.name === "recipes");
+    if (modalOpen) closeModal();
+    const isTool = Boolean(route) && (route.name === "neighbors" || route.name === "map" || route.name === "tools" || route.name === "recipes" || route.name === "feedback");
     const existing = $("#edit-dock");
     if (!isTool) {
       if (existing) existing.hidden = true;
@@ -1640,6 +2087,10 @@
         const recipe = recipeById(state.recipeId);
         if (recipe) showModal(recipeDetailHTML(recipe));
       }
+    }
+
+    if (route.name === "feedback") {
+      loadFeedbackBoard(true);
     }
 
     if (route.name === "map") {
@@ -1681,6 +2132,7 @@
     viewNeighbors,
     viewMap,
     viewRecipes,
+    viewFeedback,
     afterRender,
     content,
     isEditing: () => editMode

@@ -4,7 +4,8 @@
  * 收录：公测菜谱（简单 / 招牌 / 宴客 / 秘制 / 奇迹盛宴），按菜品类型分组。
  * 名称与分类按游戏内菜谱画面及最新配方表整理，秘制菜单独成组。
  * 菜品图片已本地化到 assets/recipes/。
- * 管理员可以在网页里打开菜谱详情，使用多选项编辑食材、厨具、效果、特征和介绍。
+ * 食材支持品质要求：普通 / 紫色品质 / 金色品质。
+ * 管理员可以在网页里打开菜谱详情，使用多选项编辑食材、品质、厨具、效果、特征和介绍。
  * 修改保存在 Supabase 的 site_content（key: recipes.overrides），无需重新部署。
  */
 
@@ -157,7 +158,7 @@ window.RECIPE_DATA = {
         "items": [
           "谷物类",
           "小麦",
-          "稻米",
+          "水稻",
           "玉米"
         ]
       },
@@ -167,7 +168,7 @@ window.RECIPE_DATA = {
           "荤菜",
           "素食/荤菜",
           "鱼类",
-          "淡水鱼",
+          "河鱼",
           "海鱼",
           "海鲜",
           "虾类",
@@ -189,7 +190,7 @@ window.RECIPE_DATA = {
           "二阶",
           "三阶"
         ],
-        "description": "食用后掌握了钓鱼的技巧。钓取更难的河鱼时，更易咬钩。钓取更难的海鱼时，更易拉回钓竿。",
+        "description": "食用后掌握了钓鱼的技巧。钓取更难的河鱼时，更易咬钩；钓取更难的海鱼时，更易拉回钓竿。",
         "effectLabel": "生效时长",
         "effectText": "25/40/60秒",
         "tierValues": [
@@ -214,15 +215,21 @@ window.RECIPE_DATA = {
         "name": "大力敲伐",
         "tiers": [
           "一阶",
+          "二阶",
           "三阶"
         ],
         "description": "食用后增强了力量。单次伐木或挖矿，即可使当前树木或矿石立即掉落全部产物。",
-        "effectLabel": "效果",
-        "effectText": "6/15次内有效",
+        "effectLabel": "使用次数",
+        "effectText": "6/9/15次内有效",
         "tierValues": [
           {
             "tier": "一阶",
             "value": "6",
+            "suffix": "次内有效"
+          },
+          {
+            "tier": "二阶",
+            "value": "9",
             "suffix": "次内有效"
           },
           {
@@ -236,21 +243,27 @@ window.RECIPE_DATA = {
         "name": "大力播洒",
         "tiers": [
           "一阶",
-          "二阶"
+          "二阶",
+          "三阶"
         ],
-        "description": "食用后增强了力量。单次浇水或施肥，最多可覆盖附近9块田地。",
-        "effectLabel": "生效时长",
-        "effectText": "10/20秒",
+        "description": "食用后增强了力量。单次浇水或施肥，最多可覆盖附近12块田地。",
+        "effectLabel": "使用次数",
+        "effectText": "4/8/10次内有效",
         "tierValues": [
           {
             "tier": "一阶",
-            "value": "10",
-            "suffix": "秒"
+            "value": "4",
+            "suffix": "次内有效"
           },
           {
             "tier": "二阶",
-            "value": "20",
-            "suffix": "秒"
+            "value": "8",
+            "suffix": "次内有效"
+          },
+          {
+            "tier": "三阶",
+            "value": "10",
+            "suffix": "次内有效"
           }
         ]
       },
@@ -332,6 +345,23 @@ window.RECIPE_DATA = {
           }
         ]
       }
+    ],
+    "ingredientQualities": [
+      {
+        "key": "normal",
+        "label": "普通",
+        "short": "普通"
+      },
+      {
+        "key": "purple",
+        "label": "紫色品质",
+        "short": "紫"
+      },
+      {
+        "key": "gold",
+        "label": "金色品质",
+        "short": "金"
+      }
     ]
   },
   "recipes": [
@@ -352,7 +382,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -380,11 +411,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蟹类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -409,19 +442,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         },
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -449,15 +486,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海胆",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "蟹类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -485,15 +525,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "玉米",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -521,11 +564,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "淡水鱼",
-          "qty": 1
+          "name": "河鱼",
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -550,15 +595,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         },
         {
           "name": "鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -602,11 +650,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -631,7 +681,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -656,19 +707,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
-          "name": "淡水鱼",
-          "qty": 1
+          "name": "河鱼",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -696,11 +751,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -727,16 +784,19 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "淡水鱼",
-          "qty": 1
+          "name": "河鱼",
+          "qty": 1,
+          "quality": "gold"
         },
         {
           "name": "绿色蔬菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "红色蔬菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -764,19 +824,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蟹类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -803,19 +867,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "海胆",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -843,15 +911,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -879,7 +950,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -904,7 +976,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 2
+          "qty": 2,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -932,7 +1005,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 2
+          "qty": 2,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -960,19 +1034,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "大蒜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蟹类",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -1000,11 +1078,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "胡萝卜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1048,15 +1128,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1084,11 +1167,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1116,15 +1201,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鱼",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1152,11 +1240,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "菠萝",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1180,12 +1270,14 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "淡水鱼",
-          "qty": 1
+          "name": "河鱼",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1210,11 +1302,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         },
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1242,15 +1336,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1278,15 +1375,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "大蒜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1314,7 +1414,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1339,15 +1440,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1372,19 +1476,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "胡萝卜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "黄瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1412,7 +1520,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 2
+          "qty": 2,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1440,19 +1549,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蟹类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "大蒜",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -1480,7 +1593,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1505,7 +1619,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 2
+          "qty": 2,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1533,7 +1648,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 2
+          "qty": 2,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -1561,7 +1677,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1586,11 +1703,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1618,11 +1737,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鱼",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1647,11 +1768,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1676,15 +1799,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1712,11 +1838,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蟹类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1744,7 +1872,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1769,11 +1898,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海胆",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "龙虾",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1798,19 +1929,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "胡萝卜",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -1838,15 +1973,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -1874,11 +2012,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -1903,15 +2043,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "卷心菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "大蒜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1939,11 +2082,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -1970,15 +2115,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "甜瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2005,11 +2153,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -2035,12 +2185,14 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2066,20 +2218,24 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "绿色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "红色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2087,7 +2243,7 @@ window.RECIPE_DATA = {
         "tier": "二阶"
       },
       "strength": 100,
-      "description": "果汁和稻米做的蒸米糕，丝丝淡淡的甜，织成舌尖的甜蜜。",
+      "description": "果汁和水稻做的蒸米糕，丝丝淡淡的甜，织成舌尖的甜蜜。",
       "image": "./assets/recipes/055.webp"
     },
     {
@@ -2106,15 +2262,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "火龙果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蓝莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2141,11 +2300,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "黄色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2172,19 +2333,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "草莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -2211,19 +2376,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -2250,15 +2419,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "草莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2285,19 +2457,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "菠萝",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -2324,11 +2500,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2352,15 +2530,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2386,12 +2567,14 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2418,19 +2601,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "火龙果",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -2457,19 +2644,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蓝莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -2496,15 +2687,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "玉米",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "红色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2544,15 +2738,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蓝莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2659,15 +2856,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "大蒜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2694,11 +2894,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类/鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2722,11 +2924,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "甜瓜",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         },
         {
           "name": "鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -2753,7 +2957,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2777,19 +2982,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蓝莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "芒果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "甜瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "百香果",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -2816,7 +3025,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2840,15 +3050,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2875,11 +3088,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2903,11 +3118,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2931,11 +3148,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -2962,15 +3181,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -2994,11 +3216,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -3024,16 +3248,19 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "苹果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "李子",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3056,17 +3283,19 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
       "strength": 35,
-      "description": "用蔬菜和稻米发酵而成的米酪，兼有蔬菜独特的风味和米酪的酸甜。",
+      "description": "用蔬菜和水稻发酵而成的米酪，兼有蔬菜独特的风味和米酪的酸甜。",
       "image": "./assets/recipes/088.webp"
     },
     {
@@ -3085,15 +3314,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "红色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "绿色蔬菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3117,19 +3349,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "草莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蓝莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "苹果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "甜瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -3156,15 +3392,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "苹果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "李子",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "甜瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3188,11 +3427,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类/鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3216,15 +3457,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "火龙果",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "芒果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -3251,11 +3495,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "菠萝",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "胡萝卜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3279,15 +3525,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "草莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -3314,19 +3563,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "芒果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "李子",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "牛油果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "苹果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3382,15 +3635,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "仙人掌果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "牛油果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "芒果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3414,7 +3670,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3438,7 +3695,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 2
+          "qty": 2,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -3465,7 +3723,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "素食/荤菜",
-          "qty": 2
+          "qty": 2,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -3493,15 +3752,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -3529,15 +3791,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鱼",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -3565,19 +3830,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "茄子",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -3621,11 +3890,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3650,15 +3921,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "茄子",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3682,7 +3956,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -3709,15 +3984,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "胡萝卜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3741,11 +4019,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3769,15 +4049,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鱼",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -3785,7 +4068,7 @@ window.RECIPE_DATA = {
         "tier": "二阶"
       },
       "strength": 90,
-      "description": "稻米包裹着鲜嫩的鱼肉，握在手中，吃下却一口满足。",
+      "description": "水稻包裹着鲜嫩的鱼肉，握在手中，吃下却一口满足。",
       "image": "./assets/recipes/112.webp"
     },
     {
@@ -3804,11 +4087,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "贝类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3832,11 +4117,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -3860,19 +4147,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "黄色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "绿色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "红色水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -3898,16 +4189,19 @@ window.RECIPE_DATA = {
       ],
       "ingredients": [
         {
-          "name": "淡水鱼",
-          "qty": 1
+          "name": "河鱼",
+          "qty": 1,
+          "quality": "purple"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -3934,19 +4228,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "胡萝卜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "卷心菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -3973,15 +4271,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 2,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4008,11 +4309,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "菠萝",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4039,15 +4342,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "茄子",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4074,15 +4380,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "卷心菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4109,19 +4418,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4148,15 +4461,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "肉",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "卷心菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4183,19 +4499,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4222,19 +4542,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "玉米",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4261,19 +4585,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "虾类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4300,19 +4628,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "绿色蔬菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "红色蔬菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄色蔬菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4339,15 +4671,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "辣椒",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4374,11 +4709,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "土豆",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -4402,11 +4739,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类/鲜花",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -4430,15 +4769,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4465,11 +4807,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -4493,15 +4837,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -4528,11 +4875,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4559,15 +4908,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "黄瓜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4594,19 +4946,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "卷心菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蛋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "肉",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4633,19 +4989,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
-          "name": "稻米",
-          "qty": 1
+          "name": "水稻",
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4672,15 +5032,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "鱼类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -4707,11 +5070,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -4738,11 +5103,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -4769,7 +5136,8 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 2,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -4793,19 +5161,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "大蒜",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "番茄",
-          "qty": 1
+          "qty": 1,
+          "quality": "gold"
         }
       ],
       "effect": {
@@ -4832,11 +5204,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -5029,11 +5403,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "海鲜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -5061,15 +5437,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "蘑菇",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "竹笋",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "蔬菜类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         }
       ],
       "effect": {
@@ -5096,15 +5475,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -5132,11 +5514,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "荤菜",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "谷物类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -5163,11 +5547,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -5191,11 +5577,13 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "紫水果",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": {
@@ -5222,19 +5610,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "草莓",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -5258,19 +5650,23 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "菠萝",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "小麦",
-          "qty": 1
+          "qty": 1,
+          "quality": "purple"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
@@ -5294,15 +5690,18 @@ window.RECIPE_DATA = {
       "ingredients": [
         {
           "name": "小麦",
-          "qty": 2
+          "qty": 2,
+          "quality": "purple"
         },
         {
           "name": "奶",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         },
         {
           "name": "水果类",
-          "qty": 1
+          "qty": 1,
+          "quality": "normal"
         }
       ],
       "effect": null,
