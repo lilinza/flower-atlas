@@ -15,6 +15,13 @@
   const SPECIES_MAP = new Map(SPECIES.map((s) => [s.id, s]));
   const TYPE_MAP = new Map(TYPES.map((t) => [t.code, t]));
 
+  const RD = window.RECIPE_DATA || {};
+  const RECIPES = Array.isArray(RD.recipes) ? RD.recipes : [];
+  const RECIPE_MAP = new Map(RECIPES.map((r) => [r.id, r]));
+  const RECIPE_CATS = Array.isArray(RD.categories) ? RD.categories : [];
+  const RECIPE_OPTS = RD.options || {};
+  const RECIPE_KEY = "recipes.overrides";
+
   const CONTENT_KEY = "flower-atlas-content-v1";
   const SB_CFG = window.SUPABASE_CONFIG || null;
   const SB_TABLE = (SB_CFG && SB_CFG.table) || "site_content";
@@ -38,7 +45,14 @@
     q: "",
     zoom: 100,
     scroll: null,
-    scrollDetail: false
+    scrollDetail: false,
+    recipeId: 1,
+    recipeQ: "",
+    recipeCategory: "all",
+    recipeKitchen: "all",
+    recipeGrade: "all",
+    recipeEffect: "all",
+    recipeComplete: false
   };
 
   let localOverrides = loadLocal();
@@ -280,8 +294,18 @@
     ];
     const cards = [
       {
+        href: "#/recipes",
+        artHTML: recipeCoverHTML(),
+        artClass: "is-recipe",
+        eyebrow: "RECIPE BOOK",
+        title: "菜谱查询",
+        desc: "161 道公测菜谱，按分类、厨具、类型和特殊效果查找；食材、效果与介绍都可以在管理员模式里补全。",
+        go: "翻开菜谱"
+      },
+      {
         href: "#/neighbors",
         art: firstNb ? firstNb.portrait : "",
+        artClass: "is-portrait",
         eyebrow: "NEIGHBORS",
         title: "友邻备忘",
         desc: "10 位友邻的来源地、生日、职业、喜爱与介绍，一页就能翻完。",
@@ -290,6 +314,7 @@
       {
         href: "#/map",
         art: firstMap ? firstMap.thumb : "",
+        artClass: "is-cover",
         eyebrow: "STARSEA MAP",
         title: "星海地图",
         desc: "禾夏与塔法的 3 张地图、43 个点位、181 种生物与资源，点一下就能查。",
@@ -304,12 +329,12 @@
         '<section class="tools-hero">' +
         '<p class="eyebrow">PETIT PLANET TOOLBOX</p>' +
         '<h1>' + editable("tools.title", "星布谷地工具箱") + "</h1>" +
-        '<p class="tools-lead">' + editable("tools.lead", "花卉培养、友邻备忘、星海地图，常用工具放在一起。") + "</p>" +
+        '<p class="tools-lead">' + editable("tools.lead", "花卉培养、菜谱查询、友邻备忘、星海地图，常用工具放在一起。") + "</p>" +
         "</section>" +
         '<div class="tool-grid">' +
         '<div class="tool-card tool-card--group">' +
         '<a class="tool-card__main" href="#/">' +
-        '<span class="tool-card__art"><img src="./assets/flowers/lily-001.webp" alt="" loading="lazy"></span>' +
+        '<span class="tool-card__art is-flowers"><img src="./assets/flowers/lily-001.webp" alt="" loading="lazy"></span>' +
         '<span class="tool-card__eyebrow">FLOWER BREEDING</span>' +
         '<span class="tool-card__body"><strong>花卉培养</strong>' +
         "<span>" + editable("tools.花卉培养.desc", "14 个花种、93 种花色、51 条配方。花卉图鉴、今日可培育、我的收集，三个子项目都在这里。") + "</span></span>" +
@@ -320,7 +345,8 @@
         "</div></div>" +
         cards.map((card) =>
           '<a class="tool-card" href="' + card.href + '">' +
-          '<span class="tool-card__art">' + (card.art ? '<img src="' + esc(card.art) + '" alt="" loading="lazy">' : "") + "</span>" +
+          '<span class="tool-card__art ' + (card.artClass || "") + '">' +
+          (card.artHTML || (card.art ? '<img src="' + esc(card.art) + '" alt="" loading="lazy">' : "")) + "</span>" +
           '<span class="tool-card__eyebrow">' + card.eyebrow + "</span>" +
           '<span class="tool-card__body"><strong>' + card.title + "</strong>" +
           "<span>" + editable("tools." + card.title + ".desc", card.desc) + "</span></span>" +
@@ -568,6 +594,479 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 菜谱查询                                                             */
+  /* ------------------------------------------------------------------ */
+
+  const DISH_PATHS = {
+    wok: '<path d="M18 48h64c-2 19-14 30-32 30S20 67 18 48Z"/><path d="M82 52h8"/><path d="M32 34c2-8 11-9 16-3s11 4 15-2"/>',
+    pot: '<path d="M24 34h52v16c0 15-11 26-26 26S24 65 24 50Z"/><path d="M16 36h68"/><path d="M38 24c0-7 7-7 7-14M55 24c0-7 7-7 7-14"/>',
+    grill: '<path d="M20 40h60"/><path d="M27 42v34M73 42v34"/><path d="M30 53h40M30 64h40"/><path d="M40 31c0-7 7-11 10-11s10 4 10 11"/>',
+    soup: '<path d="M18 44h64c0 11-8 18-17 21v8H35v-8c-9-3-17-10-17-21Z"/><path d="M38 31c0-6 8-7 8-14M56 31c0-6 8-7 8-14"/>',
+    cake: '<path d="M26 68h48"/><path d="M31 68V47l19-13 19 13v21"/><path d="M31 56c13 9 25 9 38 0"/><path d="M50 34V22"/>',
+    drink: '<path d="M33 27h34l-4 51H37Z"/><path d="M39 42h22"/><path d="M56 26 68 13"/>',
+    fry: '<path d="M27 58h46l-5 23H32Z"/><path d="M34 51c0-11 8-19 16-19s16 8 16 19"/><path d="M44 38c0-7 6-10 6-17M56 38c0-7 6-10 6-17"/>',
+    rice: '<path d="M23 50h54c-1 17-12 29-27 29S24 67 23 50Z"/><path d="M35 39c2-7 10-8 14-3s10 4 15-2"/><path d="M39 59h22"/>',
+    star: '<path d="m50 20 9 19 21 3-15 14 4 21-19-10-19 10 4-21L20 42l21-3Z"/>',
+    mystery: '<circle cx="50" cy="45" r="23"/><path d="M41 39c1-8 16-10 18 0 1 6-9 8-9 15"/><circle cx="50" cy="67" r="2.4" fill="currentColor" stroke="none"/>'
+  };
+
+  function recipeCatInfo(key) {
+    return RECIPE_CATS.find((c) => c.key === key) || {
+      key: key || "未分类",
+      icon: "mystery",
+      color: "#8f887a"
+    };
+  }
+
+  function recipeOverrides() {
+    const raw = content(RECIPE_KEY, "");
+    if (!raw) return {};
+    try {
+      const obj = JSON.parse(String(raw));
+      return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function currentRecipes() {
+    const overrides = recipeOverrides();
+    return RECIPES.map((r) => {
+      const patch = overrides[String(r.id)];
+      return patch && typeof patch === "object" ? Object.assign({}, r, patch) : r;
+    });
+  }
+
+  function recipeById(id) {
+    return currentRecipes().find((r) => r.id === Number(id)) || null;
+  }
+
+  function recipeIsComplete(r) {
+    return Boolean(r && r.name && r.kitchen && r.description && r.ingredients && r.ingredients.length);
+  }
+
+  function recipeSearchText(r) {
+    return [
+      r.number,
+      r.name || "",
+      r.category,
+      r.grade || "",
+      r.quality || "",
+      r.kitchen || "",
+      r.cuisine || "",
+      (r.foodTags || []).join(" "),
+      (r.ingredients || []).map((i) => i.name).join(" "),
+      r.effect ? r.effect.name + " " + (r.effect.tier || "") : "",
+      r.description || ""
+    ].join(" ").toLowerCase();
+  }
+
+  function recipeDishHTML(r, extraClass) {
+    const cat = recipeCatInfo(r.category);
+    const path = DISH_PATHS[r.name ? cat.icon : "mystery"] || DISH_PATHS.mystery;
+    return (
+      '<span class="rp-dish ' + (extraClass || "") + (r.name ? "" : " is-mystery") +
+      '" style="--rp-tone:' + esc(cat.color) + '" aria-hidden="true">' +
+      '<svg viewBox="0 0 100 100" focusable="false">' + path + "</svg>" +
+      '<i class="rp-dish__glow"></i></span>'
+    );
+  }
+
+  function recipeCoverHTML() {
+    const picks = ["炒菜", "汤羹", "甜点", "饮品"].map((key) => {
+      const cat = recipeCatInfo(key);
+      return (
+        '<span class="rp-cover__plate" style="--rp-tone:' + esc(cat.color) + '">' +
+        '<svg viewBox="0 0 100 100" aria-hidden="true">' + (DISH_PATHS[cat.icon] || DISH_PATHS.mystery) + "</svg></span>"
+      );
+    }).join("");
+    return '<span class="rp-cover" aria-hidden="true">' + picks + '<i class="rp-cover__spark">✦</i></span>';
+  }
+
+  function recipeEmptyDetail() {
+    return (
+      '<div class="rp-detail__empty">' +
+      '<span class="rp-detail__empty-icon">✦</span>' +
+      "<h2>挑一道菜开始查</h2>" +
+      "<p>左边会按分类列出全部公测菜谱。输入菜名、食材或效果，就能马上缩小范围。</p>" +
+      "</div>"
+    );
+  }
+
+  function recipeDetailHTML(r) {
+    if (!r) return recipeEmptyDetail();
+    const cat = recipeCatInfo(r.category);
+    const complete = recipeIsComplete(r);
+    const effectInfo = r.effect
+      ? (RECIPE_OPTS.effects || []).find((e) => e.name === r.effect.name)
+      : null;
+    const effectTierValue = effectInfo && r.effect.tier
+      ? (effectInfo.tierValues || []).find((v) => v.tier === r.effect.tier)
+      : null;
+    const dishes = (r.ingredients || []).length
+      ? '<div class="rp-ingredients">' + r.ingredients.map((item) =>
+        '<span class="rp-ingredient"><b>' + esc(item.name) + "</b><em>×" + esc(item.qty || 1) + "</em></span>"
+      ).join("") + "</div>"
+      : '<p class="rp-missing">食材还没有补充，管理员可以在编辑模式里勾选。</p>';
+    const tags = (r.foodTags || []).length
+      ? '<div class="chips">' + r.foodTags.map((tag) => '<span class="chip neutral">' + esc(tag) + "</span>").join("") + "</div>"
+      : '<p class="rp-missing">菜品特征还没有补充。</p>';
+    const effectText = r.effect
+      ? '<strong>' + esc(r.effect.name) + (r.effect.tier ? " · " + esc(r.effect.tier) : "") + "</strong>" +
+        (r.strength != null ? '<em class="rp-strength">力气 +' + esc(r.strength) + "</em>" : "") +
+        (effectTierValue ? '<span class="rp-effect-value">' + esc(effectInfo.effectLabel || "效果") + " " + esc(effectTierValue.value + effectTierValue.suffix) + "</span>" : "")
+      : '<strong class="is-muted">暂无特殊效果</strong>';
+    const editButton = editMode
+      ? '<button class="btn small primary rp-detail__edit" type="button" data-rp-edit="' + r.id + '">' +
+        (r.name ? "编辑这道菜谱" : "补充这道菜谱") + "</button>"
+      : "";
+    return (
+      '<div class="rp-detail__hero">' +
+      recipeDishHTML(r, "rp-dish--large") +
+      '<div class="rp-detail__head">' +
+      '<p class="rp-kicker">' + esc(r.number) + " · " + esc(r.category) + "</p>" +
+      "<h2>" + esc(r.name || "待补录菜谱") + "</h2>" +
+      '<p class="rp-subline">' +
+      (r.grade ? "<span>" + esc(r.grade) + "</span>" : '<span class="is-muted">类型待补充</span>') +
+      (r.level != null ? "<span>LV." + esc(r.level) + "</span>" : "") +
+      (r.quality ? '<span class="rp-quality rp-quality--' + esc(String(r.quality).toLowerCase()) + '">' + esc(r.quality) + "</span>" : "") +
+      "</p>" +
+      '<div class="rp-detail__meta">' +
+      (r.cuisine ? '<span class="rp-cuisine">' + esc(r.cuisine) + "</span>" : "") +
+      '<span class="rp-status ' + (complete ? "is-complete" : "is-partial") + '">' + (complete ? "资料完整" : "资料待补") + "</span>" +
+      "</div>" +
+      editButton +
+      "</div></div>" +
+      '<div class="rp-detail__body">' +
+      '<div class="rp-facts">' +
+      '<div class="rp-fact"><span>厨具</span><strong>' + esc(r.kitchen || "待补充") + "</strong></div>" +
+      '<div class="rp-fact rp-fact--effect"><span>特殊效果</span>' + effectText + "</div>" +
+      "</div>" +
+      '<section class="rp-section"><h3>食材</h3>' + dishes + "</section>" +
+      '<section class="rp-section"><h3>菜品特征</h3>' + tags + "</section>" +
+      '<section class="rp-section"><h3>料理介绍</h3>' +
+      (r.description
+        ? '<p class="rp-desc">' + esc(r.description) + "</p>"
+        : '<p class="rp-missing">介绍还没有补充。</p>') +
+      "</section>" +
+      (effectInfo && effectInfo.description
+        ? '<section class="rp-section rp-section--effect"><h3>效果说明</h3><p class="rp-effect-desc">' + esc(effectInfo.description) + "</p></section>"
+        : "") +
+      (r.name ? "" : '<p class="rp-unknown-note">这道菜在公测画面里还是 ???，名称与资料等待补录。</p>') +
+      "</div>"
+    );
+  }
+
+  function recipeItemHTML(r) {
+    const complete = recipeIsComplete(r);
+    const cat = recipeCatInfo(r.category);
+    const meta = [r.category, r.grade || "类型待补", r.kitchen || "厨具待补"].join(" · ");
+    const effect = r.effect ? r.effect.name + (r.effect.tier ? " · " + r.effect.tier : "") : "";
+    return (
+      '<button class="rp-item' + (r.id === state.recipeId ? " is-on" : "") + '" type="button" role="option" aria-selected="' + (r.id === state.recipeId) + '"' +
+      ' data-rp-item="' + r.id + '" data-cat="' + esc(r.category) + '" data-kitchen="' + esc(r.kitchen || "") + '"' +
+      ' data-grade="' + esc(r.grade || "") + '" data-effect="' + esc(r.effect ? r.effect.name : "") + '"' +
+      ' data-complete="' + (complete ? "1" : "0") + '" data-search="' + esc(recipeSearchText(r)) + '">' +
+      recipeDishHTML(r) +
+      '<span class="rp-item__main"><strong>' + esc(r.name || "???") + "</strong><span>" + esc(meta) + "</span></span>" +
+      '<span class="rp-item__side">' +
+      (r.quality ? '<em class="rp-quality rp-quality--' + esc(String(r.quality).toLowerCase()) + '">' + esc(r.quality) + "</em>" : "") +
+      (effect ? '<span class="rp-item__effect">' + esc(effect) + "</span>" : "") +
+      "</span></button>"
+    );
+  }
+
+  function recipeSelectOptions(list, value, placeholder) {
+    return '<option value="">' + esc(placeholder) + "</option>" + list.map((item) =>
+      '<option value="' + esc(item) + '"' + (item === value ? " selected" : "") + ">" + esc(item) + "</option>"
+    ).join("");
+  }
+
+  function viewRecipes(initialId) {
+    if (!RECIPES.length) {
+      return {
+        title: "菜谱查询 · 掌上星布谷地",
+        html: '<div class="page">' + emptyBox("还没有菜谱数据", "请检查 data/recipes.js 是否被正确引入。") + "</div>"
+      };
+    }
+    const all = currentRecipes();
+    if (initialId && RECIPE_MAP.has(Number(initialId))) {
+      state.recipeId = Number(initialId);
+      state.recipeQ = "";
+      state.recipeCategory = "all";
+      state.recipeKitchen = "all";
+      state.recipeGrade = "all";
+      state.recipeEffect = "all";
+      state.recipeComplete = false;
+    }
+    if (!all.some((r) => r.id === state.recipeId)) state.recipeId = all[0].id;
+    const completeCount = all.filter(recipeIsComplete).length;
+    const namedCount = all.filter((r) => r.name).length;
+    const catChips = [
+      '<button class="rp-cat' + (state.recipeCategory === "all" ? " is-on" : "") + '" type="button" data-rp-category="all">全部<em>' + all.length + "</em></button>"
+    ].concat(RECIPE_CATS.map((cat) =>
+      '<button class="rp-cat' + (state.recipeCategory === cat.key ? " is-on" : "") + '" type="button" data-rp-category="' + esc(cat.key) + '">' +
+      esc(cat.key) + "<em>" + all.filter((r) => r.category === cat.key).length + "</em></button>"
+    )).join("");
+
+    const groups = RECIPE_CATS.map((cat) => {
+      const list = all.filter((r) => r.category === cat.key);
+      if (!list.length) return "";
+      return (
+        '<section class="rp-group" data-rp-group="' + esc(cat.key) + '">' +
+        '<h3 class="rp-group__title"><span style="--rp-tone:' + esc(cat.color) + '">✦</span>' + esc(cat.key) +
+        "<em>" + list.length + "</em></h3>" +
+        list.map(recipeItemHTML).join("") +
+        "</section>"
+      );
+    }).join("");
+
+    const kitchens = Array.from(new Set(all.map((r) => r.kitchen).filter(Boolean))).sort();
+    const grades = (RECIPE_OPTS.grades || []).slice();
+    const effects = (RECIPE_OPTS.effects || []).map((e) => e.name);
+    const active = all.find((r) => r.id === state.recipeId) || all[0];
+
+    return {
+      title: "菜谱查询 · " + (window.SITE_CONFIG?.siteName || "掌上星布谷地"),
+      html:
+        '<div class="page rp-page">' +
+        '<section class="rp-hero">' +
+        '<div class="rp-hero__copy"><p class="eyebrow">PUBLIC BETA RECIPE BOOK</p>' +
+        "<h1>把星布谷地的一桌好菜，<br>收进一本随手可查的菜谱。</h1>" +
+        '<p class="rp-hero__lead">公测 ' + all.length + " 道菜谱，按分类、厨具、类型和特殊效果整理；食材、效果与介绍持续补全中。</p></div>" +
+        '<div class="rp-hero__stats">' +
+        '<div><strong>' + all.length + '</strong><span>道公测菜谱</span></div>' +
+        '<div><strong>' + RECIPE_CATS.length + '</strong><span>个分类</span></div>' +
+        '<div><strong>' + completeCount + '</strong><span>道资料完整</span></div>' +
+        '<div><strong>' + namedCount + '</strong><span>道已有菜名</span></div>' +
+        "</div></section>" +
+        '<section class="rp-browser card">' +
+        '<div class="rp-toolbar">' +
+        '<div class="rp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>' +
+        '<input id="rp-search" type="search" placeholder="搜菜名 / 食材 / 厨具 / 效果…" autocomplete="off" spellcheck="false" value="' + esc(state.recipeQ) + '">' +
+        "</div>" +
+        '<div class="rp-filters">' +
+        '<label class="rp-field"><span>厨具</span><select data-rp-filter="kitchen"><option value="all">全部</option>' +
+        kitchens.map((k) => '<option value="' + esc(k) + '"' + (state.recipeKitchen === k ? " selected" : "") + ">" + esc(k) + "</option>").join("") +
+        '<option value=""' + (state.recipeKitchen === "" ? " selected" : "") + ">待补充</option></select></label>" +
+        '<label class="rp-field"><span>类型</span><select data-rp-filter="grade"><option value="all">全部</option>' +
+        grades.map((g) => '<option value="' + esc(g) + '"' + (state.recipeGrade === g ? " selected" : "") + ">" + esc(g) + "</option>").join("") +
+        '<option value=""' + (state.recipeGrade === "" ? " selected" : "") + ">待补充</option></select></label>" +
+        '<label class="rp-field"><span>效果</span><select data-rp-filter="effect"><option value="all">全部</option>' +
+        effects.map((e) => '<option value="' + esc(e) + '"' + (state.recipeEffect === e ? " selected" : "") + ">" + esc(e) + "</option>").join("") +
+        '<option value="__none__"' + (state.recipeEffect === "__none__" ? " selected" : "") + ">无效果</option></select></label>" +
+        '<label class="rp-check"><input id="rp-complete" type="checkbox"' + (state.recipeComplete ? " checked" : "") + '><span>只看资料完整</span></label>' +
+        '<button class="rp-clear" type="button" data-rp-clear>清空筛选</button>' +
+        "</div></div>" +
+        '<div class="rp-cats" role="group" aria-label="菜谱分类">' + catChips + "</div>" +
+        '<div class="rp-layout">' +
+        '<div class="rp-index"><div class="rp-index__bar"><span id="rp-count">' + all.length + " 道菜谱</span>" +
+        '<span class="rp-index__hint">点菜名查看详情</span></div>' +
+        '<div class="rp-index__scroll" id="rp-scroll" role="listbox" aria-label="菜谱列表">' + groups +
+        '<div class="rp-noresult" id="rp-empty" hidden><strong>没有找到匹配的菜谱</strong><span>换个关键词，或清空筛选再试试。</span></div>' +
+        "</div></div>" +
+        '<aside class="rp-detail" id="rp-detail" aria-live="polite">' + recipeDetailHTML(active) + "</aside>" +
+        "</div></section></div>"
+    };
+  }
+
+  function recipeEditorHTML(r) {
+    const selectedIngredients = new Map((r.ingredients || []).map((i) => [i.name, i.qty || 1]));
+    const selectedTags = new Set(r.foodTags || []);
+    const ingredientGroups = (RECIPE_OPTS.ingredientGroups || []).map((group) =>
+      '<div class="rp-choice-group"><span class="rp-choice-group__label">' + esc(group.label) + "</span><div class=\"rp-choice-grid\">" +
+      group.items.map((name) =>
+        '<button type="button" class="rp-choice' + (selectedIngredients.has(name) ? " is-on" : "") + '" data-rp-choice="ingredient" data-value="' + esc(name) + '">' + esc(name) + "</button>"
+      ).join("") + "</div></div>"
+    ).join("");
+    const tagChoices = (RECIPE_OPTS.foodTags || []).map((tag) =>
+      '<button type="button" class="rp-choice' + (selectedTags.has(tag) ? " is-on" : "") + '" data-rp-choice="tag" data-value="' + esc(tag) + '">' + esc(tag) + "</button>"
+    ).join("");
+    const effectChoices = (RECIPE_OPTS.effects || []).map((effect) =>
+      '<button type="button" class="rp-choice' + (r.effect && r.effect.name === effect.name ? " is-on" : "") + '" data-rp-choice="effect" data-value="' + esc(effect.name) + '">' + esc(effect.name) + "</button>"
+    ).join("");
+    const tierChoices = r.effect
+      ? ((RECIPE_OPTS.effects || []).find((e) => e.name === r.effect.name) || { tiers: [] }).tiers.map((tier) =>
+        '<button type="button" class="rp-choice rp-choice--tier' + (r.effect.tier === tier ? " is-on" : "") + '" data-rp-choice="tier" data-value="' + esc(tier) + '">' + esc(tier) + "</button>"
+      ).join("")
+      : '<span class="rp-missing">先选择一个效果，再选阶级。</span>';
+    const qty = Array.from(selectedIngredients.entries()).map(([name, value]) =>
+      '<label class="rp-qty"><span>' + esc(name) + '</span><input type="number" min="1" max="9" value="' + esc(value) + '" data-rp-qty="' + esc(name) + '"></label>'
+    ).join("");
+    return (
+      '<form class="rp-editor" data-rp-editor data-id="' + r.id + '">' +
+      '<p class="tb-modal__eyebrow">EDIT RECIPE · ' + esc(r.number) + "</p>" +
+      '<h2 class="tb-modal__title">' + esc(r.name || "补充这道菜谱") + "</h2>" +
+      '<p class="rp-editor__hint">修改会保存到线上，所有访客刷新后都能看到。食材和特征可以多选。</p>' +
+      '<div class="rp-form-grid">' +
+      '<label>菜名<input name="name" type="text" value="' + esc(r.name || "") + '" placeholder="待补录菜谱"></label>' +
+      '<label>分类<select name="category">' + recipeSelectOptions(RECIPE_CATS.map((c) => c.key), r.category, "选择分类") + "</select></label>" +
+      '<label>类型<select name="grade">' + recipeSelectOptions(RECIPE_OPTS.grades || [], r.grade, "待补充") + "</select></label>" +
+      '<label>品质<select name="quality">' + recipeSelectOptions(RECIPE_OPTS.qualities || [], r.quality, "待补充") + "</select></label>" +
+      '<label>等级<input name="level" type="number" min="1" max="20" value="' + esc(r.level == null ? "" : r.level) + '" placeholder="如 3"></label>' +
+      '<label>厨具<select name="kitchen">' + recipeSelectOptions(RECIPE_OPTS.kitchens || [], r.kitchen, "待补充") + "</select></label>" +
+      '<label>风味<select name="cuisine">' + recipeSelectOptions(RECIPE_OPTS.cuisines || [], r.cuisine, "待补充") + "</select></label>" +
+      '<label>力气<input name="strength" type="number" min="0" max="999" value="' + esc(r.strength == null ? "" : r.strength) + '" placeholder="如 40"></label>' +
+      "</div>" +
+      '<fieldset class="rp-fieldset"><legend>食材（可多选）</legend>' + ingredientGroups +
+      '<div class="rp-qty-box" data-rp-qty-box>' + (qty || '<span class="rp-missing">还没有选择食材。</span>') + "</div></fieldset>" +
+      '<fieldset class="rp-fieldset"><legend>特殊效果</legend><div class="rp-choice-grid">' + effectChoices +
+      '<button type="button" class="rp-choice' + (r.effect ? "" : " is-on") + '" data-rp-choice="effect" data-value="">无效果</button></div>' +
+      '<div class="rp-tier-box" data-rp-tier-box>' + tierChoices + "</div></fieldset>" +
+      '<fieldset class="rp-fieldset"><legend>菜品特征（可多选）</legend><div class="rp-choice-grid">' + tagChoices + "</div></fieldset>" +
+      '<label class="rp-fieldset rp-fieldset--desc"><span>料理介绍</span><textarea name="description" rows="4" placeholder="写一段这道菜的介绍…">' + esc(r.description || "") + "</textarea></label>" +
+      '<div class="rp-editor__actions">' +
+      '<button class="btn small primary" type="submit">保存菜谱</button>' +
+      '<button class="btn small ghost" type="button" data-rp-reset-one="' + r.id + '">恢复此菜谱默认</button>' +
+      '<button class="btn small ghost" type="button" data-modal-close>取消</button>' +
+      "</div></form>"
+    );
+  }
+
+  function openRecipeEditor(id) {
+    if (!editMode) {
+      notify("请先开启编辑模式", true);
+      return;
+    }
+    const r = recipeById(id);
+    if (!r) return;
+    showModal(recipeEditorHTML(r), true);
+  }
+
+  function syncRecipeQtyBox(form) {
+    const box = $("[data-rp-qty-box]", form);
+    if (!box) return;
+    const selected = $$('[data-rp-choice="ingredient"].is-on', form).map((b) => b.getAttribute("data-value"));
+    const old = new Map($$("[data-rp-qty]", box).map((input) => [input.getAttribute("data-rp-qty"), input.value]));
+    box.innerHTML = selected.length
+      ? selected.map((name) =>
+        '<label class="rp-qty"><span>' + esc(name) + '</span><input type="number" min="1" max="9" value="' + esc(old.get(name) || 1) + '" data-rp-qty="' + esc(name) + '"></label>'
+      ).join("")
+      : '<span class="rp-missing">还没有选择食材。</span>';
+  }
+
+  function syncRecipeTierBox(form) {
+    const box = $("[data-rp-tier-box]", form);
+    if (!box) return;
+    const effectName = $$('[data-rp-choice="effect"].is-on', form)[0]?.getAttribute("data-value") || "";
+    const effect = (RECIPE_OPTS.effects || []).find((e) => e.name === effectName);
+    if (!effect) {
+      box.innerHTML = '<span class="rp-missing">先选择一个效果，再选阶级。</span>';
+      return;
+    }
+    const old = $$('[data-rp-choice="tier"].is-on', box).map((b) => b.getAttribute("data-value"))[0] || "";
+    box.innerHTML = effect.tiers.map((tier) =>
+      '<button type="button" class="rp-choice rp-choice--tier' + (tier === old ? " is-on" : "") + '" data-rp-choice="tier" data-value="' + esc(tier) + '">' + esc(tier) + "</button>"
+    ).join("");
+  }
+
+  function saveRecipe(form) {
+    if (!editMode || !currentUser) {
+      notify("请先登录管理员账号", true);
+      return;
+    }
+    const id = Number(form.getAttribute("data-id"));
+    const base = RECIPE_MAP.get(id);
+    if (!base) return;
+    const value = (name) => {
+      const field = form.elements[name];
+      return field ? String(field.value || "").trim() : "";
+    };
+    const ingredients = $$('[data-rp-choice="ingredient"].is-on', form).map((button) => {
+      const name = button.getAttribute("data-value");
+      const input = $('[data-rp-qty="' + CSS.escape(name) + '"]', form);
+      return { name, qty: Math.max(1, Math.min(9, Number(input && input.value) || 1)) };
+    });
+    const effectName = $$('[data-rp-choice="effect"].is-on', form)[0]?.getAttribute("data-value") || "";
+    const effectTier = $$('[data-rp-choice="tier"].is-on', form)[0]?.getAttribute("data-value") || "";
+    const patch = {
+      name: value("name") || null,
+      category: value("category") || base.category || "主食",
+      grade: value("grade") || null,
+      quality: value("quality") || null,
+      level: value("level") ? Number(value("level")) : null,
+      kitchen: value("kitchen") || null,
+      cuisine: value("cuisine") || null,
+      strength: value("strength") ? Number(value("strength")) : null,
+      foodTags: $$('[data-rp-choice="tag"].is-on', form).map((b) => b.getAttribute("data-value")),
+      ingredients,
+      effect: effectName ? { name: effectName, tier: effectTier || null } : null,
+      description: value("description")
+    };
+    const overrides = recipeOverrides();
+    overrides[String(id)] = patch;
+    localOverrides[RECIPE_KEY] = JSON.stringify(overrides);
+    persistLocal();
+    queueRemoteSave(RECIPE_KEY);
+    closeModal();
+    requestRender();
+    notify("菜谱已保存，刷新后所有访客都能看到");
+  }
+
+  async function resetRecipeOne(id) {
+    if (!window.confirm("确定恢复这道菜谱的默认资料吗？这条线上修改会被清除。")) return;
+    const overrides = recipeOverrides();
+    delete overrides[String(id)];
+    localOverrides[RECIPE_KEY] = JSON.stringify(overrides);
+    persistLocal();
+    queueRemoteSave(RECIPE_KEY);
+    closeModal();
+    requestRender();
+    notify("已恢复这道菜谱的默认资料");
+  }
+
+  function filterRecipes(root) {
+    const q = state.recipeQ.trim().toLowerCase();
+    const cards = $$("[data-rp-item]", root);
+    let shown = 0;
+    cards.forEach((card) => {
+      const kitchen = card.getAttribute("data-kitchen") || "";
+      const grade = card.getAttribute("data-grade") || "";
+      const effect = card.getAttribute("data-effect") || "";
+      const hit =
+        (!q || (card.getAttribute("data-search") || "").includes(q)) &&
+        (state.recipeCategory === "all" || card.getAttribute("data-cat") === state.recipeCategory) &&
+        (state.recipeKitchen === "all" || (state.recipeKitchen === "" ? !kitchen : kitchen === state.recipeKitchen)) &&
+        (state.recipeGrade === "all" || (state.recipeGrade === "" ? !grade : grade === state.recipeGrade)) &&
+        (state.recipeEffect === "all" || (state.recipeEffect === "__none__" ? !effect : effect === state.recipeEffect)) &&
+        (!state.recipeComplete || card.getAttribute("data-complete") === "1");
+      card.hidden = !hit;
+      if (hit) shown += 1;
+    });
+    $$("[data-rp-group]", root).forEach((group) => {
+      group.hidden = !group.querySelector("[data-rp-item]:not([hidden])");
+    });
+    const count = $("#rp-count", root);
+    if (count) count.textContent = shown + " / " + cards.length + " 道菜谱";
+    const empty = $("#rp-empty", root);
+    if (empty) empty.hidden = shown !== 0;
+    const current = cards.find((card) => Number(card.getAttribute("data-rp-item")) === state.recipeId);
+    if (shown && current && current.hidden) {
+      const first = cards.find((card) => !card.hidden);
+      if (first) selectRecipe(Number(first.getAttribute("data-rp-item")), false);
+    }
+  }
+
+  function isNarrowRecipe() {
+    return window.matchMedia("(max-width: 960px)").matches;
+  }
+
+  function selectRecipe(id, allowModal) {
+    state.recipeId = Number(id);
+    $$("[data-rp-item]").forEach((card) => {
+      const on = Number(card.getAttribute("data-rp-item")) === state.recipeId;
+      card.classList.toggle("is-on", on);
+      card.setAttribute("aria-selected", String(on));
+    });
+    const r = recipeById(id);
+    const detail = $("#rp-detail");
+    if (detail) detail.innerHTML = recipeDetailHTML(r);
+    if (r && allowModal !== false && isNarrowRecipe()) {
+      showModal(recipeDetailHTML(r));
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 弹层                                                                 */
   /* ------------------------------------------------------------------ */
 
@@ -588,9 +1087,11 @@
     return modal;
   }
 
-  function showModal(html) {
+  function showModal(html, wide) {
     const modal = ensureModal();
     $("#tb-modal-body", modal).innerHTML = html;
+    const card = $(".tb-modal__card", modal);
+    if (card) card.classList.toggle("is-wide", Boolean(wide));
     modal.hidden = false;
     modalOpen = true;
     document.body.classList.add("has-tb-modal");
@@ -685,7 +1186,7 @@
       const route = window.FlowerApp && typeof window.FlowerApp.getRoute === "function"
         ? window.FlowerApp.getRoute()
         : null;
-      if (!route || !["neighbors", "map", "tools"].includes(route.name)) return;
+      if (!route || !["neighbors", "map", "tools", "recipes"].includes(route.name)) return;
       dock = ensureDock();
     }
 
@@ -736,7 +1237,10 @@
     if (editMode) loginOpen = false;
     applyEditMode(document);
     syncDock();
-    if (!editMode) requestRender();
+    const route = window.FlowerApp && typeof window.FlowerApp.getRoute === "function"
+      ? window.FlowerApp.getRoute()
+      : null;
+    if (!editMode || (route && route.name === "recipes")) requestRender();
     notify(editMode ? "编辑模式已开启：点页面文字即可修改" : "修改已保存");
   }
 
@@ -872,6 +1376,63 @@
         openNeighborEntry(cat, Number(i));
         return;
       }
+      const recipeEdit = t.closest("[data-rp-edit]");
+      if (recipeEdit) {
+        openRecipeEditor(Number(recipeEdit.getAttribute("data-rp-edit")));
+        return;
+      }
+      const recipeItem = t.closest("[data-rp-item]");
+      if (recipeItem) {
+        selectRecipe(Number(recipeItem.getAttribute("data-rp-item")), true);
+        return;
+      }
+      const recipeCat = t.closest("[data-rp-category]");
+      if (recipeCat) {
+        state.recipeCategory = recipeCat.getAttribute("data-rp-category");
+        $$("[data-rp-category]").forEach((button) => {
+          const on = button.getAttribute("data-rp-category") === state.recipeCategory;
+          button.classList.toggle("is-on", on);
+          button.setAttribute("aria-pressed", String(on));
+        });
+        filterRecipes(document);
+        return;
+      }
+      if (t.closest("[data-rp-clear]")) {
+        state.recipeQ = "";
+        state.recipeCategory = "all";
+        state.recipeKitchen = "all";
+        state.recipeGrade = "all";
+        state.recipeEffect = "all";
+        state.recipeComplete = false;
+        requestRender();
+        return;
+      }
+      const recipeChoice = t.closest("[data-rp-choice]");
+      if (recipeChoice) {
+        const form = recipeChoice.closest("[data-rp-editor]");
+        const kind = recipeChoice.getAttribute("data-rp-choice");
+        if (form && kind === "ingredient") {
+          recipeChoice.classList.toggle("is-on");
+          syncRecipeQtyBox(form);
+          return;
+        }
+        if (form && kind === "tag") {
+          recipeChoice.classList.toggle("is-on");
+          return;
+        }
+        if (form && (kind === "effect" || kind === "tier")) {
+          $$('[data-rp-choice="' + kind + '"]', form).forEach((button) => button.classList.remove("is-on"));
+          recipeChoice.classList.add("is-on");
+          if (kind === "effect") syncRecipeTierBox(form);
+          return;
+        }
+        return;
+      }
+      const resetOne = t.closest("[data-rp-reset-one]");
+      if (resetOne) {
+        resetRecipeOne(Number(resetOne.getAttribute("data-rp-reset-one")));
+        return;
+      }
       const mapBtn = t.closest("[data-ss-map]");
       if (mapBtn) {
         state.mapCode = mapBtn.getAttribute("data-ss-map");
@@ -945,6 +1506,12 @@
     });
 
     document.addEventListener("submit", async (event) => {
+      const recipeForm = event.target.closest("[data-rp-editor]");
+      if (recipeForm) {
+        event.preventDefault();
+        saveRecipe(recipeForm);
+        return;
+      }
       const form = event.target.closest("[data-login-form]");
       if (!form) return;
       event.preventDefault();
@@ -979,6 +1546,11 @@
       if (t.id === "ss-search") {
         state.q = t.value;
         filterMap(document);
+        return;
+      }
+      if (t.id === "rp-search") {
+        state.recipeQ = t.value;
+        filterRecipes(document);
         return;
       }
       const el = t.closest("[data-edit-key][contenteditable='true']");
@@ -1017,6 +1589,20 @@
     });
 
     document.addEventListener("change", (event) => {
+      const filter = event.target.closest("[data-rp-filter]");
+      if (filter) {
+        const kind = filter.getAttribute("data-rp-filter");
+        if (kind === "kitchen") state.recipeKitchen = filter.value;
+        if (kind === "grade") state.recipeGrade = filter.value;
+        if (kind === "effect") state.recipeEffect = filter.value;
+        filterRecipes(document);
+        return;
+      }
+      if (event.target && event.target.id === "rp-complete") {
+        state.recipeComplete = event.target.checked;
+        filterRecipes(document);
+        return;
+      }
       if (event.target && event.target.id === "tb-import-file") {
         const file = event.target.files && event.target.files[0];
         event.target.value = "";
@@ -1030,7 +1616,7 @@
   /* ------------------------------------------------------------------ */
 
   function afterRender(route) {
-    const isTool = Boolean(route) && (route.name === "neighbors" || route.name === "map" || route.name === "tools");
+    const isTool = Boolean(route) && (route.name === "neighbors" || route.name === "map" || route.name === "tools" || route.name === "recipes");
     const existing = $("#edit-dock");
     if (!isTool) {
       if (existing) existing.hidden = true;
@@ -1042,6 +1628,14 @@
     dock.hidden = false;
     syncDock();
     applyEditMode(document);
+
+    if (route.name === "recipes") {
+      filterRecipes(document);
+      if (route.id && state.recipeId && isNarrowRecipe()) {
+        const recipe = recipeById(state.recipeId);
+        if (recipe) showModal(recipeDetailHTML(recipe));
+      }
+    }
 
     if (route.name === "map") {
       filterMap(document);
@@ -1081,6 +1675,7 @@
     viewTools,
     viewNeighbors,
     viewMap,
+    viewRecipes,
     afterRender,
     content,
     isEditing: () => editMode

@@ -354,17 +354,21 @@
     if (parts[0] === "collection") return { name: "collection", key: "collection" };
     if (parts[0] === "neighbors") return { name: "neighbors", key: "neighbors" };
     if (parts[0] === "map" || parts[0] === "starsea") return { name: "map", key: "map" };
+    if (parts[0] === "recipes") return { name: "recipes", id: parts[1], key: "recipes/" + (parts[1] || "") };
     if (parts[0] === "tools") return { name: "tools", key: "tools" };
     return { name: "notfound", key: "notfound" };
   }
 
-  function toolboxView(name) {
+  function toolboxView(name, current) {
     if (!window.Toolbox) return null;
     if (name === "neighbors" && typeof window.Toolbox.viewNeighbors === "function") {
       return window.Toolbox.viewNeighbors();
     }
     if (name === "map" && typeof window.Toolbox.viewMap === "function") {
       return window.Toolbox.viewMap();
+    }
+    if (name === "recipes" && typeof window.Toolbox.viewRecipes === "function") {
+      return window.Toolbox.viewRecipes(current && current.id);
     }
     if (name === "tools" && typeof window.Toolbox.viewTools === "function") {
       return window.Toolbox.viewTools();
@@ -377,6 +381,7 @@
       route.name === "tools" ? "tools" :
       route.name === "neighbors" ? "neighbors" :
       route.name === "map" ? "map" :
+      route.name === "recipes" ? "recipes" :
       route.name === "notfound" ? "" : "flowers";
 
     $$("[data-nav]").forEach(function (link) {
@@ -413,7 +418,7 @@
     const app = $("#app");
     if (!app) return;
 
-    const toolRoute = route.name === "neighbors" || route.name === "map" || route.name === "tools";
+    const toolRoute = route.name === "neighbors" || route.name === "map" || route.name === "tools" || route.name === "recipes";
     document.body.classList.toggle("is-tool-route", toolRoute);
 
     let view;
@@ -427,7 +432,7 @@
         }) + "</div>"
       };
     } else if (toolRoute) {
-      view = toolboxView(route.name);
+      view = toolboxView(route.name, route);
       if (!view) {
         view = {
           title: "工具箱未加载 · " + (CFG.siteName || "掌上星布谷地"),
