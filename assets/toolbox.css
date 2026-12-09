@@ -1530,7 +1530,7 @@ body.has-tb-modal {
     width: 100%;
   }
 
-  .tool-tabs__label {
+  .tool-tabs__label:not(.tool-tabs__home) {
     display: none;
   }
 
