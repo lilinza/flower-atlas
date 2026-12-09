@@ -4,32 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f0e5">
-  <meta name="description" content="星布谷地工具箱：花卉图鉴、培育树、今日可培育、个人收集、友邻备忘与星海地图。">
-  <title>花卉图鉴 · 花间集</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f5f0e5'/%3E%3Cg transform='translate(16 14)'%3E%3Cg fill='%238163c4'%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-6' rx='4' ry='6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='3.2' fill='%23f3d9a4'/%3E%3C/g%3E%3Cpath d='M16 21v7' stroke='%235e7f57' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/app.css">
-  <link rel="stylesheet" href="assets/toolbox.css">
+  <meta name="description" content="掌上星布谷地工具箱：花卉培养（花卉图鉴、今日可培育、我的收集）、友邻备忘与星海地图。">
+  <title>花卉图鉴 · 掌上星布谷地</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/brand-icon.png">
+  <link rel="stylesheet" href="assets/app.css?v=20261209">
+  <link rel="stylesheet" href="assets/toolbox.css?v=20261209">
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要内容</a>
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#/" aria-label="回到花卉图鉴">
+      <a class="brand" href="#/tools" aria-label="回到工具箱首页">
         <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
         <span class="brand-text">
-          <strong id="brand-name">花间集</strong>
-          <small id="brand-sub">星布谷地花卉培育手册</small>
+          <strong id="brand-name">掌上星布谷地</strong>
+          <small id="brand-sub">星布谷地工具箱</small>
         </span>
       </a>
-
-      <nav class="main-nav" aria-label="主导航">
-        <a href="#/" data-nav="catalog">花卉图鉴</a>
-        <a href="#/breedable" data-nav="breedable">今日可培育</a>
-        <a href="#/collection" data-nav="collection">我的收集</a>
-        <a href="#/neighbors" data-nav="neighbors">友邻备忘</a>
-        <a href="#/map" data-nav="map">星海地图</a>
-      </nav>
 
       <div class="search" role="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
@@ -40,16 +33,32 @@
     </div>
   </header>
 
+  <div class="site-nav">
+    <div class="site-nav__inner">
+      <nav class="tool-tabs tool-tabs--global" aria-label="站点导航">
+        <a class="tool-tabs__label tool-tabs__home" href="#/tools" data-nav="tools">工具箱</a>
+        <a class="tool-tab" href="#/" data-nav="flowers">花卉培养</a>
+        <a class="tool-tab" href="#/neighbors" data-nav="neighbors">友邻备忘</a>
+        <a class="tool-tab" href="#/map" data-nav="map">星海地图</a>
+      </nav>
+      <nav class="flower-tabs" id="flower-tabs" aria-label="花卉培养" hidden>
+        <a class="flower-tab" href="#/" data-flower-nav="catalog">花卉图鉴</a>
+        <a class="flower-tab" href="#/breedable" data-flower-nav="breedable">今日可培育</a>
+        <a class="flower-tab" href="#/collection" data-flower-nav="collection">我的收集</a>
+      </nav>
+    </div>
+  </div>
+
   <main id="app" tabindex="-1">
     <noscript>
-      <div class="noscript">这个花卉手册需要启用 JavaScript 才能显示内容。</div>
+      <div class="noscript">这个工具箱需要启用 JavaScript 才能显示内容。</div>
     </noscript>
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <strong id="footer-brand">花间集</strong>
+        <strong id="footer-brand">掌上星布谷地</strong>
         <span id="footer-tagline">同种相邻，每日浇水，等一朵新颜色。</span>
       </div>
       <div class="footer-meta">
@@ -73,11 +82,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/flowers.js"></script>
-  <script src="data/toolbox.js"></script>
-  <script src="data/supabase-config.js"></script>
-  <script src="assets/vendor/supabase.js"></script>
-  <script src="assets/toolbox.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="data/flowers.js?v=20261209"></script>
+  <script src="data/toolbox.js?v=20261209"></script>
+  <script src="data/supabase-config.js?v=20261209"></script>
+  <script src="assets/vendor/supabase.js?v=20261209"></script>
+  <script src="assets/toolbox.js?v=20261209"></script>
+  <script src="assets/app.js?v=20261209"></script>
 </body>
 </html>

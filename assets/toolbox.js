@@ -1,4 +1,4 @@
-/* 花间集 · 工具箱
+/* 掌上星布谷地 · 工具箱
  * 友邻备忘 + 星海地图 + 内容编辑
  * 纯静态：数据来自 data/toolbox.js，编辑内容保存在 localStorage。
  */
@@ -243,23 +243,6 @@
     }
   }
 
-  function toolTabs(active) {
-    const items = [
-      ["flowers", "#/", "花卉图鉴"],
-      ["neighbors", "#/neighbors", "友邻备忘"],
-      ["map", "#/map", "星海地图"]
-    ];
-    return (
-      '<nav class="tool-tabs" aria-label="工具箱">' +
-      '<span class="tool-tabs__label">工具箱</span>' +
-      items.map(([key, href, label]) =>
-        '<a class="tool-tab' + (key === active ? " is-on" : "") + '" href="' + href + '"' +
-        (key === active ? ' aria-current="page"' : "") + ">" + label + "</a>"
-      ).join("") +
-      "</nav>"
-    );
-  }
-
   function neighborByName(name) {
     return NB.find((n) => n.name === name) || NB[0] || null;
   }
@@ -290,15 +273,12 @@
   function viewTools() {
     const firstNb = NB[0];
     const firstMap = MAPS[0];
+    const flowerSubs = [
+      ["#/", "花卉图鉴"],
+      ["#/breedable", "今日可培育"],
+      ["#/collection", "我的收集"]
+    ];
     const cards = [
-      {
-        href: "#/",
-        art: "./assets/flowers/lily-001.webp",
-        eyebrow: "FLOWER BREEDING",
-        title: "花卉图鉴",
-        desc: "14 个花种、93 种花色、51 条配方。按花种查看培育树，算算今天能配出什么。",
-        go: "打开花卉图鉴"
-      },
       {
         href: "#/neighbors",
         art: firstNb ? firstNb.portrait : "",
@@ -318,16 +298,26 @@
     ];
 
     return {
-      title: "工具箱 · " + (window.SITE_CONFIG?.siteName || "花间集"),
+      title: "工具箱 · " + (window.SITE_CONFIG?.siteName || "掌上星布谷地"),
       html:
         '<div class="page tools-page">' +
-        toolTabs("") +
         '<section class="tools-hero">' +
-        '<p class="eyebrow">TOOLBOX</p>' +
+        '<p class="eyebrow">PETIT PLANET TOOLBOX</p>' +
         '<h1>' + editable("tools.title", "星布谷地工具箱") + "</h1>" +
-        '<p class="tools-lead">' + editable("tools.lead", "花杂交、友邻备忘、星海地图，常用工具放在一起。") + "</p>" +
+        '<p class="tools-lead">' + editable("tools.lead", "花卉培养、友邻备忘、星海地图，常用工具放在一起。") + "</p>" +
         "</section>" +
         '<div class="tool-grid">' +
+        '<div class="tool-card tool-card--group">' +
+        '<a class="tool-card__main" href="#/">' +
+        '<span class="tool-card__art"><img src="./assets/flowers/lily-001.webp" alt="" loading="lazy"></span>' +
+        '<span class="tool-card__eyebrow">FLOWER BREEDING</span>' +
+        '<span class="tool-card__body"><strong>花卉培养</strong>' +
+        "<span>" + editable("tools.花卉培养.desc", "14 个花种、93 种花色、51 条配方。花卉图鉴、今日可培育、我的收集，三个子项目都在这里。") + "</span></span>" +
+        '<span class="tool-card__go">打开花卉图鉴 →</span>' +
+        "</a>" +
+        '<div class="tool-card__subs">' +
+        flowerSubs.map(([href, label]) => '<a class="tool-sub" href="' + href + '">' + label + "</a>").join("") +
+        "</div></div>" +
         cards.map((card) =>
           '<a class="tool-card" href="' + card.href + '">' +
           '<span class="tool-card__art">' + (card.art ? '<img src="' + esc(card.art) + '" alt="" loading="lazy">' : "") + "</span>" +
@@ -349,7 +339,7 @@
   function viewNeighbors() {
     if (!NB.length) {
       return {
-        title: "友邻备忘 · 花间集",
+        title: "友邻备忘 · 掌上星布谷地",
         html: '<div class="page">' + emptyBox("还没有友邻资料", "把 data/toolbox.js 里的 neighbors 补上即可。") + "</div>"
       };
     }
@@ -384,10 +374,9 @@
     const body = tab === "intro" ? introHTML(me, p) : profileHTML(me, p);
 
     return {
-      title: displayName(me) + " · 友邻备忘 · 花间集",
+      title: displayName(me) + " · 友邻备忘 · 掌上星布谷地",
       html:
         '<div class="page nb-page">' +
-        toolTabs("neighbors") +
         '<section class="nb-shell">' +
         '<aside class="nb-rail card" aria-label="选择友邻">' + rail + "</aside>" +
         '<div class="nb-stage card">' +
@@ -455,7 +444,7 @@
   function viewMap() {
     if (!MAPS.length) {
       return {
-        title: "星海地图 · 花间集",
+        title: "星海地图 · 掌上星布谷地",
         html: '<div class="page">' + emptyBox("还没有星海地图数据", "把 data/toolbox.js 里的 starsea 补上即可。") + "</div>"
       };
     }
@@ -488,10 +477,9 @@
     }).join("");
 
     return {
-      title: "星海地图 · 花间集",
+      title: "星海地图 · 掌上星布谷地",
       html:
         '<div class="page ss-page">' +
-        toolTabs("map") +
         '<section class="ss-head card">' +
         '<div class="ss-head__text"><p class="eyebrow">STARSEA MAP</p><h1>' + editable("ss.title", "星海地图") + "</h1>" +
         '<p class="ss-lead">' + editable("ss.lead", MAPS.length + " 张地图 · " + MAPS.reduce((n, m) => n + m.points.length, 0) + " 个点位 · " + totalSpecies + " 种生物与资源") + "</p></div>" +

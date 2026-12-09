@@ -49,6 +49,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, () => {
-  console.log("花间集已启动：" + "http://localhost:" + port);
+  console.log("掌上星布谷地已启动：" + "http://localhost:" + port);
   console.log("按 Ctrl+C 停止。");
 });

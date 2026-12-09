@@ -1,4 +1,4 @@
--- 花间集 · Supabase 初始化脚本
+-- 掌上星布谷地 · Supabase 初始化脚本
 -- 在 Supabase Dashboard 的 SQL Editor 里执行一次即可。
 
 -- 可编辑内容表

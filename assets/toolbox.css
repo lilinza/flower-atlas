@@ -1,14 +1,10 @@
 /* ==========================================================================
-   花间集 · 工具箱
+   掌上星布谷地 · 工具箱
    友邻备忘 / 星海地图 / 内容编辑
    ========================================================================== */
 
 body.is-tool-route .search {
   display: none;
-}
-
-body.is-tool-route .main-nav {
-  margin-left: auto;
 }
 
 /* --------------------------------------------------------------------------
@@ -183,6 +179,45 @@ body.is-tool-route .main-nav {
   color: var(--green);
   font-size: 13px;
   font-weight: 700;
+}
+
+.tool-card__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.tool-card__main:hover {
+  color: var(--ink);
+}
+
+.tool-card__subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.tool-sub {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--green);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.tool-sub:hover {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
 }
 
 /* --------------------------------------------------------------------------

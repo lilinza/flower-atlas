@@ -1,4 +1,4 @@
-/* 花间集 · 花卉培育手册
+/* 掌上星布谷地 · 工具箱
  * 纯静态实现：无框架、无构建步骤。
  */
 (function () {
@@ -373,10 +373,25 @@
   }
 
   function updateNav() {
-    const navKey = route.name === "species" || route.name === "flower" ? "catalog" : route.name;
+    const navKey =
+      route.name === "tools" ? "tools" :
+      route.name === "neighbors" ? "neighbors" :
+      route.name === "map" ? "map" :
+      route.name === "notfound" ? "" : "flowers";
+
     $$("[data-nav]").forEach(function (link) {
       const active = link.getAttribute("data-nav") === navKey;
-      link.classList.toggle("active", active);
+      link.classList.toggle("is-on", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+
+    const flowerKey = route.name === "species" || route.name === "flower" ? "catalog" : route.name;
+    const flowerTabs = $("#flower-tabs");
+    if (flowerTabs) flowerTabs.hidden = navKey !== "flowers";
+    $$("[data-flower-nav]").forEach(function (link) {
+      const active = link.getAttribute("data-flower-nav") === flowerKey;
+      link.classList.toggle("is-on", active);
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
@@ -415,7 +430,7 @@
       view = toolboxView(route.name);
       if (!view) {
         view = {
-          title: "工具箱未加载 · " + (CFG.siteName || "花间集"),
+          title: "工具箱未加载 · " + (CFG.siteName || "掌上星布谷地"),
           html: '<div class="page">' + emptyState({
             title: "工具箱数据没有加载",
             text: "请检查 data/toolbox.js 与 assets/toolbox.js 是否被正确引入。",
@@ -439,7 +454,7 @@
           break;
         case "notfound":
           view = {
-            title: "页面不存在 · " + (CFG.siteName || "花间集"),
+            title: "页面不存在 · " + (CFG.siteName || "掌上星布谷地"),
             html: '<div class="page">' + emptyState({
               title: "没有找到这个页面",
               text: "链接可能已经失效，回到花卉图鉴继续逛吧。",
@@ -539,7 +554,7 @@
       });
 
     return {
-      title: "花卉图鉴 · " + (CFG.siteName || "花间集"),
+      title: "花卉图鉴 · " + (CFG.siteName || "掌上星布谷地"),
       html:
         '<div class="page">' + hero + filterBar + resultNote + content +
         '<p class="catalog-foot">' +
@@ -642,7 +657,7 @@
     const sp = SPECIES_MAP.get(id);
     if (!sp) {
       return {
-        title: "花种不存在 · " + (CFG.siteName || "花间集"),
+        title: "花种不存在 · " + (CFG.siteName || "掌上星布谷地"),
         html: '<div class="page">' + emptyState({
           title: "没有找到这个花种",
           text: "它可能还没有被收录，或者链接里的 ID 写错了。",
@@ -660,7 +675,7 @@
     const pct = flowers.length ? Math.round((owned / flowers.length) * 100) : 0;
 
     return {
-      title: sp.name + "培育树 · " + (CFG.siteName || "花间集"),
+      title: sp.name + "培育树 · " + (CFG.siteName || "掌上星布谷地"),
       html:
         '<div class="page">' +
         '<nav class="breadcrumbs" aria-label="面包屑"><a href="#/">花卉图鉴</a><span class="crumb-sep">/</span><span>' +
@@ -876,7 +891,7 @@
     const f = FLOWER_MAP.get(id);
     if (!f) {
       return {
-        title: "花色不存在 · " + (CFG.siteName || "花间集"),
+        title: "花色不存在 · " + (CFG.siteName || "掌上星布谷地"),
         html: '<div class="page">' + emptyState({
           title: "没有找到这个花色",
           text: "它可能还没有被收录，或者链接里的 ID 写错了。",
@@ -944,7 +959,7 @@
       : "";
 
     return {
-      title: f.name + " · " + (CFG.siteName || "花间集"),
+      title: f.name + " · " + (CFG.siteName || "掌上星布谷地"),
       html:
         '<div class="page">' +
         '<nav class="breadcrumbs" aria-label="面包屑"><a href="#/">花卉图鉴</a><span class="crumb-sep">/</span>' +
@@ -1135,7 +1150,7 @@
     }
 
     return {
-      title: "今日可培育 · " + (CFG.siteName || "花间集"),
+      title: "今日可培育 · " + (CFG.siteName || "掌上星布谷地"),
       html:
         '<div class="page">' +
         '<header class="page-head"><p class="eyebrow">TODAY’S CROSS</p><h1>今日可培育</h1>' +
@@ -1233,7 +1248,7 @@
       });
 
     return {
-      title: "我的收集 · " + (CFG.siteName || "花间集"),
+      title: "我的收集 · " + (CFG.siteName || "掌上星布谷地"),
       html:
         '<div class="page">' + head + summary + speciesProgress + ownedSection +
         '<p class="catalog-foot">初始色数量：' + stats.initial + " 种 · 有配方或初始记录：" +
@@ -1328,7 +1343,7 @@
       String(now.getDate()).padStart(2, "0");
     const payload = {
       app: "flower-atlas",
-      site: CFG.siteName || "花间集",
+      site: CFG.siteName || "掌上星布谷地",
       exportedAt: now.toISOString(),
       owned: Array.from(state.owned).sort()
     };
@@ -1383,14 +1398,10 @@
     const brandName = $("#brand-name");
     const brandSub = $("#brand-sub");
     const brandMark = $("#brand-mark");
-    if (brandName) brandName.textContent = CFG.siteName || "花间集";
-    if (brandSub) brandSub.textContent = CFG.subtitle || "花卉培育手册";
+    if (brandName) brandName.textContent = CFG.siteName || "掌上星布谷地";
+    if (brandSub) brandSub.textContent = CFG.subtitle || "星布谷地工具箱";
     if (brandMark) {
-      const brandSpecies = SPECIES[0] || {};
-      const brandFlower = repFlower(brandSpecies);
-      const brandSrc = safeImageUrl(brandFlower.image || brandSpecies.image);
-      brandMark.classList.toggle("has-img", Boolean(brandSrc));
-      brandMark.innerHTML = artInnerHTML(brandFlower);
+      brandMark.innerHTML = '<img src="assets/brand-icon.png" alt="">';
     }
 
     const footerBrand = $("#footer-brand");
@@ -1398,7 +1409,7 @@
     const footerVersion = $("#footer-version");
     const footerUpdated = $("#footer-updated");
     const footerYear = $("#footer-year");
-    if (footerBrand) footerBrand.textContent = CFG.siteName || "花间集";
+    if (footerBrand) footerBrand.textContent = CFG.siteName || "掌上星布谷地";
     if (footerTagline) footerTagline.textContent = CFG.tagline || "同种相邻，每日浇水，等一朵新颜色。";
     if (footerVersion) footerVersion.textContent = CFG.dataVersion || "";
     if (footerUpdated) footerUpdated.textContent = CFG.updatedAt ? "资料更新 " + CFG.updatedAt : "";
