@@ -664,10 +664,15 @@
   function recipeDishHTML(r, extraClass) {
     const cat = recipeCatInfo(r.category);
     const path = DISH_PATHS[r.name ? cat.icon : "mystery"] || DISH_PATHS.mystery;
+    const image = r.image
+      ? '<img class="rp-dish__img" src="' + esc(r.image) + '" alt="" loading="lazy" decoding="async" ' +
+        'onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">'
+      : "";
     return (
-      '<span class="rp-dish ' + (extraClass || "") + (r.name ? "" : " is-mystery") +
+      '<span class="rp-dish ' + (extraClass || "") + (r.name ? "" : " is-mystery") + (r.image ? " has-img" : "") +
       '" style="--rp-tone:' + esc(cat.color) + '" aria-hidden="true">' +
-      '<svg viewBox="0 0 100 100" focusable="false">' + path + "</svg>" +
+      image +
+      '<svg class="rp-dish__fallback" viewBox="0 0 100 100" focusable="false">' + path + "</svg>" +
       '<i class="rp-dish__glow"></i></span>'
     );
   }
