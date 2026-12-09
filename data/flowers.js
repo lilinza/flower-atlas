@@ -422,16 +422,16 @@ window.FLOWER_DATA = {
       "color": "#e2705f",
       "accent": "#e7c56f",
       "initial": false,
-      "acquisition": "由瑰茶帝王花 + 奶桃帝王花杂交获得。",
+      "acquisition": "由瑰茶帝王花自交获得。",
       "note": "",
       "source": "星布谷地花卉杂交配方表 13/32",
       "image": "./assets/flowers/protea-012.webp",
       "recipes": [
         {
-          "type": "cross",
+          "type": "self",
           "parents": [
             "protea-011",
-            "protea-010"
+            "protea-011"
           ],
           "note": ""
         }
