@@ -42,7 +42,7 @@ window.SITE_CONFIG = {
   subtitle: "星布谷地工具箱",
   tagline: "同种相邻，每日浇水，等一朵新颜色。",
   dataVersion: "配方表 13/32 · v1.0",
-  updatedAt: "2026-12-08",
+  updatedAt: "2026-12-10",
   storageKey: "flower-atlas-progress-v1"
 };
 

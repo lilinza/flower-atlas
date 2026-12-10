@@ -1982,6 +1982,31 @@ body.has-tb-modal {
   white-space: nowrap;
 }
 
+.rp-made-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #c7d9cf;
+  border-radius: 50%;
+  background: #e7f1e8;
+  color: #3f6b4f;
+}
+
+.rp-made-mark[hidden] {
+  display: none;
+}
+
+.rp-made-mark svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .rp-quality {
   display: inline-grid;
   place-items: center;
@@ -2197,6 +2222,79 @@ body.has-tb-modal {
 
 .rp-detail__edit {
   margin-top: 9px;
+}
+
+.rp-made-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 23px;
+  border-bottom: 1px dashed var(--line);
+  background: rgba(246, 243, 235, 0.6);
+  transition: background 0.18s ease;
+}
+
+.rp-made-bar.is-made {
+  background: linear-gradient(120deg, rgba(232, 242, 231, 0.9), rgba(248, 243, 230, 0.7));
+}
+
+.rp-made-bar__copy {
+  display: grid;
+  gap: 1px;
+}
+
+.rp-made-bar__copy .rp-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+}
+
+.rp-made-bar__copy strong {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rp-made-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.rp-made-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rp-made-btn:hover {
+  border-color: #b7c9b1;
+  background: #fff;
+  color: var(--green-deep);
+}
+
+.rp-made-btn.is-on {
+  border-color: #b8d0ba;
+  background: #e8f2e7;
+  color: #2f5a3f;
+  box-shadow: 0 8px 15px -16px rgba(47, 82, 61, 0.9);
 }
 
 .rp-detail__body {
@@ -3321,6 +3419,19 @@ body.has-tb-modal {
 
   .rp-hero h1 br {
     display: none;
+  }
+
+  .rp-made-bar {
+    padding: 9px 16px;
+  }
+
+  .rp-made-bar__copy strong {
+    font-size: 13px;
+  }
+
+  .rp-made-btn {
+    height: 30px;
+    padding: 0 10px;
   }
 
   .rp-browser {

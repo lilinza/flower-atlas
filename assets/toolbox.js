@@ -21,6 +21,7 @@
   const RECIPE_CATS = Array.isArray(RD.categories) ? RD.categories : [];
   const RECIPE_OPTS = RD.options || {};
   const RECIPE_KEY = "recipes.overrides";
+  const RECIPE_MADE_KEY = "flower-atlas-recipe-made";
 
   const CONTENT_KEY = "flower-atlas-content-v1";
   const FEEDBACK_URL = "https://mantledb.sh/v2/bugu-toolbox-feedback-7d2f9c/board";
@@ -56,11 +57,14 @@
     recipeGrade: "all",
     recipeEffect: "all",
     recipeComplete: false,
+    recipeMadeFilter: "all",
+    recipeMade: new Set(),
     feedbackStatus: "all",
     feedbackItems: [],
     feedbackLoaded: false,
     feedbackError: ""
   };
+  state.recipeMade = loadRecipeMade();
 
   let localOverrides = loadLocal();
   let fileOverrides = {};
@@ -674,6 +678,34 @@
     return Boolean(r && r.name && r.kitchen && r.description && r.ingredients && r.ingredients.length);
   }
 
+  function loadRecipeMade() {
+    try {
+      const raw = localStorage.getItem(RECIPE_MADE_KEY);
+      const ids = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(ids) ? ids.map(Number).filter((id) => RECIPE_MAP.has(id)) : []);
+    } catch (err) {
+      return new Set();
+    }
+  }
+
+  function persistRecipeMade() {
+    try {
+      localStorage.setItem(RECIPE_MADE_KEY, JSON.stringify(Array.from(state.recipeMade)));
+      return true;
+    } catch (err) {
+      notify("浏览器存储不可用，制作收藏无法保存", true);
+      return false;
+    }
+  }
+
+  function toggleRecipeMade(id) {
+    const key = Number(id);
+    if (state.recipeMade.has(key)) state.recipeMade.delete(key);
+    else state.recipeMade.add(key);
+    persistRecipeMade();
+    return state.recipeMade.has(key);
+  }
+
   function recipeSearchText(r) {
     return [
       r.number,
@@ -737,6 +769,7 @@
     const effectTierValue = effectInfo && r.effect.tier
       ? (effectInfo.tierValues || []).find((v) => v.tier === r.effect.tier)
       : null;
+    const made = state.recipeMade.has(r.id);
     const hasQuality = (r.ingredients || []).some((item) => item.quality && item.quality !== "normal");
     const dishes = (r.ingredients || []).length
       ? '<div class="rp-ingredients">' + r.ingredients.map((item) => {
@@ -778,6 +811,12 @@
       "</div>" +
       editButton +
       "</div></div>" +
+      '<div class="rp-made-bar' + (made ? " is-made" : "") + '">' +
+      '<div class="rp-made-bar__copy"><span class="rp-kicker">MY RECORD</span><strong>是否已制作收藏</strong></div>' +
+      '<button class="rp-made-btn' + (made ? " is-on" : "") + '" type="button" data-rp-made="' + r.id + '" aria-pressed="' + made + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"></path></svg>' +
+      '<span data-rp-made-label>' + (made ? "已制作收藏" : "标记为已制作") + "</span>" +
+      "</button></div>" +
       '<div class="rp-detail__body">' +
       '<div class="rp-facts">' +
       '<div class="rp-fact"><span>厨具</span><strong>' + esc(r.kitchen || "待补充") + "</strong></div>" +
@@ -804,14 +843,16 @@
     const meta = [r.category, r.grade || "类型待补", r.kitchen || "厨具待补"].join(" · ");
     const effect = r.effect ? r.effect.name + (r.effect.tier ? " · " + r.effect.tier : "") : "";
     const topQuality = recipeTopQuality(r);
+    const made = state.recipeMade.has(r.id);
     return (
-      '<button class="rp-item' + (r.id === state.recipeId ? " is-on" : "") + '" type="button" role="option" aria-selected="' + (r.id === state.recipeId) + '"' +
+      '<button class="rp-item' + (r.id === state.recipeId ? " is-on" : "") + (made ? " is-made" : "") + '" type="button" role="option" aria-selected="' + (r.id === state.recipeId) + '"' +
       ' data-rp-item="' + r.id + '" data-cat="' + esc(r.category) + '" data-kitchen="' + esc(r.kitchen || "") + '"' +
       ' data-grade="' + esc(r.grade || "") + '" data-effect="' + esc(r.effect ? r.effect.name : "") + '"' +
-      ' data-complete="' + (complete ? "1" : "0") + '" data-search="' + esc(recipeSearchText(r)) + '">' +
+      ' data-complete="' + (complete ? "1" : "0") + '" data-made="' + (made ? "1" : "0") + '" data-search="' + esc(recipeSearchText(r)) + '">' +
       recipeDishHTML(r) +
       '<span class="rp-item__main"><strong>' + esc(r.name || "???") + "</strong><span>" + esc(meta) + "</span></span>" +
       '<span class="rp-item__side">' +
+      '<span class="rp-made-mark" title="已制作收藏"' + (made ? "" : " hidden") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"></path></svg><span class="sr-only">已制作收藏</span></span>' +
       (topQuality !== "normal" ? '<span class="rp-need rp-need--' + esc(topQuality) + '" title="需要' + esc(recipeQualityInfo(topQuality).label) + '食材">' + (topQuality === "gold" ? "◆ 金" : "◆ 紫") + "</span>" : "") +
       (r.quality ? '<em class="rp-quality rp-quality--' + esc(String(r.quality).toLowerCase()) + '">' + esc(r.quality) + "</em>" : "") +
       (effect ? '<span class="rp-item__effect">' + esc(effect) + "</span>" : "") +
@@ -841,10 +882,12 @@
       state.recipeGrade = "all";
       state.recipeEffect = "all";
       state.recipeComplete = false;
+      state.recipeMadeFilter = "all";
     }
     if (!all.some((r) => r.id === state.recipeId)) state.recipeId = all[0].id;
     const completeCount = all.filter(recipeIsComplete).length;
     const namedCount = all.filter((r) => r.name).length;
+    const madeCount = all.filter((r) => state.recipeMade.has(r.id)).length;
     const catChips = [
       '<button class="rp-cat' + (state.recipeCategory === "all" ? " is-on" : "") + '" type="button" data-rp-category="all">全部<em>' + all.length + "</em></button>"
     ].concat(RECIPE_CATS.map((cat) =>
@@ -898,13 +941,17 @@
         '<label class="rp-field"><span>效果</span><select data-rp-filter="effect"><option value="all">全部</option>' +
         effects.map((e) => '<option value="' + esc(e) + '"' + (state.recipeEffect === e ? " selected" : "") + ">" + esc(e) + "</option>").join("") +
         '<option value="__none__"' + (state.recipeEffect === "__none__" ? " selected" : "") + ">无效果</option></select></label>" +
+        '<label class="rp-field"><span>制作收藏</span><select data-rp-filter="made">' +
+        '<option value="all"' + (state.recipeMadeFilter === "all" ? " selected" : "") + ">全部</option>" +
+        '<option value="made"' + (state.recipeMadeFilter === "made" ? " selected" : "") + ">已制作</option>" +
+        '<option value="not"' + (state.recipeMadeFilter === "not" ? " selected" : "") + ">未制作</option></select></label>" +
         '<label class="rp-check"><input id="rp-complete" type="checkbox"' + (state.recipeComplete ? " checked" : "") + '><span>只看资料完整</span></label>' +
         '<button class="rp-clear" type="button" data-rp-clear>清空筛选</button>' +
         "</div></div>" +
         '<div class="rp-cats" role="group" aria-label="菜谱分类">' + catChips + "</div>" +
         '<div class="rp-layout">' +
         '<div class="rp-index"><div class="rp-index__bar"><span id="rp-count">' + all.length + " 道菜谱</span>" +
-        '<span class="rp-index__hint">点菜名查看详情</span></div>' +
+        '<span class="rp-index__hint">已制作收藏 <b id="rp-made-count">' + madeCount + "</b> 道</span></div>" +
         '<div class="rp-index__scroll" id="rp-scroll" role="listbox" aria-label="菜谱列表">' + groups +
         '<div class="rp-noresult" id="rp-empty" hidden><strong>没有找到匹配的菜谱</strong><span>换个关键词，或清空筛选再试试。</span></div>' +
         "</div></div>" +
@@ -1085,12 +1132,14 @@
       const kitchen = card.getAttribute("data-kitchen") || "";
       const grade = card.getAttribute("data-grade") || "";
       const effect = card.getAttribute("data-effect") || "";
+      const made = card.getAttribute("data-made") === "1";
       const hit =
         (!q || (card.getAttribute("data-search") || "").includes(q)) &&
         (state.recipeCategory === "all" || card.getAttribute("data-cat") === state.recipeCategory) &&
         (state.recipeKitchen === "all" || (state.recipeKitchen === "" ? !kitchen : kitchen === state.recipeKitchen)) &&
         (state.recipeGrade === "all" || (state.recipeGrade === "" ? !grade : grade === state.recipeGrade)) &&
         (state.recipeEffect === "all" || (state.recipeEffect === "__none__" ? !effect : effect === state.recipeEffect)) &&
+        (state.recipeMadeFilter === "all" || (state.recipeMadeFilter === "made" ? made : !made)) &&
         (!state.recipeComplete || card.getAttribute("data-complete") === "1");
       card.hidden = !hit;
       if (hit) shown += 1;
@@ -1107,6 +1156,28 @@
       const first = cards.find((card) => !card.hidden);
       if (first) selectRecipe(Number(first.getAttribute("data-rp-item")), false);
     }
+  }
+
+  function updateRecipeMadeUI(id, made) {
+    const card = $('[data-rp-item="' + id + '"]');
+    if (card) {
+      card.classList.toggle("is-made", made);
+      card.setAttribute("data-made", made ? "1" : "0");
+      const mark = $(".rp-made-mark", card);
+      if (mark) mark.hidden = !made;
+    }
+    $$('[data-rp-made="' + id + '"]').forEach((button) => {
+      button.classList.toggle("is-on", made);
+      button.setAttribute("aria-pressed", String(made));
+      const label = $("[data-rp-made-label]", button);
+      if (label) label.textContent = made ? "已制作收藏" : "标记为已制作";
+      const bar = button.closest(".rp-made-bar");
+      if (bar) bar.classList.toggle("is-made", made);
+    });
+    const count = $("#rp-made-count");
+    if (count) count.textContent = state.recipeMade.size;
+    if (state.recipeMadeFilter !== "all") filterRecipes(document);
+    notify(made ? "已加入制作收藏" : "已取消制作收藏");
   }
 
   function isNarrowRecipe() {
@@ -1800,7 +1871,15 @@
         state.recipeGrade = "all";
         state.recipeEffect = "all";
         state.recipeComplete = false;
+        state.recipeMadeFilter = "all";
         requestRender();
+        return;
+      }
+      const madeButton = t.closest("[data-rp-made]");
+      if (madeButton) {
+        const id = Number(madeButton.getAttribute("data-rp-made"));
+        const made = toggleRecipeMade(id);
+        updateRecipeMadeUI(id, made);
         return;
       }
       const recipeChoice = t.closest("[data-rp-choice]");
@@ -2046,6 +2125,7 @@
         if (kind === "kitchen") state.recipeKitchen = filter.value;
         if (kind === "grade") state.recipeGrade = filter.value;
         if (kind === "effect") state.recipeEffect = filter.value;
+        if (kind === "made") state.recipeMadeFilter = filter.value;
         filterRecipes(document);
         return;
       }
